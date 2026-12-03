@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ads (
   attrs         TEXT NOT NULL DEFAULT '{}',       -- category-specific JSON
   contact_name  TEXT    NOT NULL,
   contact_email TEXT    NOT NULL,                 -- never rendered publicly
+  phone         TEXT,                             -- optional; shown as a Call button when set
   status        TEXT    NOT NULL DEFAULT 'pending', -- pending | active | rejected | expired
   is_flagged    INTEGER NOT NULL DEFAULT 0,       -- 1 when keyword filter matched
   flag_reasons  TEXT    NOT NULL DEFAULT '[]',    -- JSON array of matched rules

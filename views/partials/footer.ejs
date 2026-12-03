@@ -23,6 +23,7 @@
           <li><a href="/contact/"><%= t('footer.contact') %></a></li>
           <li><a href="/post/"><%= t('footer.postAd') %></a></li>
           <li><a href="/safety/"><%= t('footer.safety') %></a></li>
+          <li><a href="/faq/"><%= t('footer.faq') %></a></li>
           <li><a href="/terms/"><%= t('footer.terms') %></a></li>
           <li><a href="/privacy/"><%= t('footer.privacy') %></a></li>
         </ul>
@@ -58,6 +59,7 @@
         </div>
       <% } %>
     </div>
+    <p class="small muted footer-disclaimer mb-0"><%- t('footer.disclaimer') %></p>
     <div class="footer-bottom">
       <p class="small mb-0"><%= t('footer.rights', { year: year, siteName: site.name }) %></p>
       <p class="small mb-0 muted"><%= t('footer.familySafe') %></p>

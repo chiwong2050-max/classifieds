@@ -3,6 +3,7 @@
 const db = require('./index');
 const { shortId, randomToken, sqliteNow, sqliteNowPlusDays } = require('../utils/helpers');
 const { toFtsPhrase, toFtsAllWords } = require('./ftsQuery');
+const { normalize, similarity } = require('../utils/fuzzy');
 const config = require('../config');
 
 // ---------------------------------------------------------------------------
@@ -56,13 +57,13 @@ function createAd(data) {
       public_id, slug, title, description, category,
       country, state, city, city_name,
       price_cents, price_type, currency, attrs,
-      contact_name, contact_email, status, is_flagged, flag_reasons,
+      contact_name, contact_email, phone, status, is_flagged, flag_reasons,
       manage_token, ip_hash, created_at, updated_at
     ) VALUES (
       @public_id, @slug, @title, @description, @category,
       @country, @state, @city, @city_name,
       @price_cents, @price_type, @currency, @attrs,
-      @contact_name, @contact_email, @status, @is_flagged, @flag_reasons,
+      @contact_name, @contact_email, @phone, @status, @is_flagged, @flag_reasons,
       @manage_token, @ip_hash, @created_at, @created_at
     )
   `);
@@ -83,6 +84,7 @@ function createAd(data) {
     attrs,
     contact_name: data.contact_name,
     contact_email: data.contact_email,
+    phone: data.phone || null,
     status: data.status || 'pending',
     is_flagged: data.is_flagged ? 1 : 0,
     flag_reasons: flagReasons,
@@ -233,6 +235,84 @@ function categoryCounts({ country, state, city } = {}) {
   const map = {};
   for (const r of rows) map[r.category] = r.n;
   return map;
+}
+
+// ---------------------------------------------------------------------------
+// Duplicate check (before a new listing is accepted)
+// ---------------------------------------------------------------------------
+
+/** Digits-only phone form, so formatting differences do not hide a match. */
+function normalizePhone(value) {
+  return String(value == null ? '' : value).replace(/\D/g, '');
+}
+
+/**
+ * Look for an existing active ad that looks like the one being posted.
+ *
+ * The post flow calls this before a new listing is accepted, purely to show a
+ * calm "this may already be listed" hint. It never blocks a genuinely new ad
+ * and never changes the existing one. A match is one of:
+ *   - a very similar title in the same town, or
+ *   - the same contact email with a similar title, or
+ *   - the same phone number (digits compared).
+ *
+ * @returns {object|null} the matching active ad, or null when nothing is close.
+ */
+function findPossibleDuplicate({ title, city, contact_email, phone } = {}) {
+  const wantedTitle = normalize(title);
+  const wantedEmail = String(contact_email || '').trim().toLowerCase();
+  const wantedPhone = normalizePhone(phone);
+  const phoneUsable = wantedPhone.length >= 6;
+  if (!wantedTitle && !wantedEmail && !phoneUsable) return null;
+
+  // Two bounded candidate sets: ads in the same town (or with the same email),
+  // plus recent ads that carry a phone number. Compared in JS so formatting and
+  // small wording differences do not matter.
+  const byPlace = db.prepare(`
+    SELECT id, public_id, slug, title, city, city_name, contact_email, phone
+    FROM ads
+    WHERE status = 'active' AND (city = @city OR lower(contact_email) = @email)
+    ORDER BY published_at DESC LIMIT 200
+  `).all({ city: city || '\u0000', email: wantedEmail || '\u0000' });
+
+  const byPhone = phoneUsable
+    ? db.prepare(`
+        SELECT id, public_id, slug, title, city, city_name, contact_email, phone
+        FROM ads
+        WHERE status = 'active' AND phone IS NOT NULL AND TRIM(phone) <> ''
+        ORDER BY id DESC LIMIT 500
+      `).all()
+    : [];
+
+  const seen = new Set();
+  let best = null;
+  let bestScore = 0;
+
+  for (const row of [...byPlace, ...byPhone]) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+
+    const titleScore = wantedTitle
+      ? similarity(wantedTitle, normalize(row.title))
+      : 0;
+    const sameCity = Boolean(city) && row.city === city;
+    const sameEmail = Boolean(wantedEmail) && String(row.contact_email || '').toLowerCase() === wantedEmail;
+    const samePhone = phoneUsable && normalizePhone(row.phone) === wantedPhone;
+
+    const matched =
+      (titleScore >= 0.85 && sameCity) ||
+      (sameEmail && titleScore >= 0.6) ||
+      samePhone;
+    if (!matched) continue;
+
+    const score = samePhone ? 1 : titleScore;
+    if (!best || score > bestScore) {
+      best = row;
+      bestScore = score;
+    }
+  }
+
+  return best;
 }
 
 // ---------------------------------------------------------------------------
@@ -463,6 +543,7 @@ module.exports = {
   searchAds,
   countByLocation,
   categoryCounts,
+  findPossibleDuplicate,
   incrementViews,
   approveAd,
   rejectAd,

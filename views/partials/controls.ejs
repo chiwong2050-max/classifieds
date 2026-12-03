@@ -1,0 +1,29 @@
+<%# Calm, device-only extras: text size and saved ads. No account, no server. %>
+<div class="a11y" data-a11y>
+  <button type="button" class="a11y-fab" data-a11y-toggle aria-expanded="false" aria-controls="a11y-panel" aria-label="<%= t('textSize.open') %>" title="<%= t('textSize.title') %>">Aa</button>
+  <div class="a11y-panel" id="a11y-panel" data-a11y-panel hidden>
+    <div class="a11y-panel-head">
+      <h2 class="a11y-title"><%= t('textSize.title') %></h2>
+      <button type="button" class="a11y-close" data-a11y-close aria-label="<%= t('textSize.close') %>">&times;</button>
+    </div>
+    <div class="a11y-sizes" role="group" aria-label="<%= t('textSize.title') %>">
+      <button type="button" class="a11y-size" data-size="0.9" aria-label="<%= t('textSize.smaller') %>">A-</button>
+      <button type="button" class="a11y-size" data-size="1" aria-label="<%= t('textSize.normal') %>">A</button>
+      <button type="button" class="a11y-size" data-size="1.15" aria-label="<%= t('textSize.larger') %>">A+</button>
+      <button type="button" class="a11y-size" data-size="1.3" aria-label="<%= t('textSize.largest') %>">A++</button>
+    </div>
+
+    <hr class="a11y-sep">
+
+    <h2 class="a11y-title"><%= t('savedList.title') %></h2>
+    <p class="a11y-note small muted mb-0"><%= t('savedList.keptNote') %></p>
+    <ul class="a11y-list" data-saved-list aria-label="<%= t('savedList.listAria') %>"
+        data-empty="<%= t('savedList.empty') %>"
+        data-open="<%= t('savedList.open') %>"
+        data-share="<%= t('savedList.share') %>"
+        data-remove="<%= t('savedList.remove') %>"
+        data-copied="<%= t('js.linkCopied') %>"
+        data-prompt="<%= t('js.copyLink') %>"></ul>
+    <a class="a11y-sharelist small" data-share-list href="/my-list/"><%= t('savedList.shareList') %></a>
+  </div>
+</div>

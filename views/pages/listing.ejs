@@ -19,6 +19,10 @@
     <a class="btn btn-primary" href="/post/?country=<%= loc.country %>&state=<%= loc.state || '' %>&city=<%= loc.city || '' %>&category=<%= loc.category || '' %>"><%= hasArea ? t('area.postFreeAd', { area: areaHub.name }) : t('listing.postHere') %></a>
   </div>
 
+  <% if (typeof didYouMean !== 'undefined' && didYouMean) { %>
+    <p class="did-you-mean"><%= t('listing.didYouMean') %> <a href="<%= didYouMean.href %>"><strong><%= didYouMean.place %></strong></a>.</p>
+  <% } %>
+
   <% if (loc.category === 'pets') { %>
     <% var petsCat = categories.find(c => c.slug === 'pets'); %>
     <% if (petsCat && petsCat.policy) { %><div class="alert alert-info small"><%= petsCat.policy %></div><% } %>

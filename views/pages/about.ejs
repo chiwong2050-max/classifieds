@@ -16,6 +16,9 @@
 
     <h2><%= t('legal.about.contactH') %></h2>
     <p><%- t('legal.about.contactBody', { email: site.contactEmail }) %></p>
+
+    <h2><%= t('legal.about.disclaimerH') %></h2>
+    <p class="muted small"><%- t('legal.about.disclaimerBody', { siteName: site.name }) %></p>
   </article>
 </div>
 <%- include('../partials/foot') %>

@@ -158,6 +158,12 @@
           <% if (errors.contact_email) { %><p class="field-error"><%= errors.contact_email %></p><% } %>
           <p class="hint"><%= t('post.emailHint') %></p>
         </div>
+        <div class="field">
+          <label for="contact_phone"><%= t('post.phone') %></label>
+          <input id="contact_phone" type="tel" name="phone" maxlength="25" autocomplete="tel" value="<%= values.phone || '' %>">
+          <% if (errors.phone) { %><p class="field-error"><%= errors.phone %></p><% } %>
+          <p class="hint"><%= t('post.phoneHint') %></p>
+        </div>
       </div>
     </fieldset>
 

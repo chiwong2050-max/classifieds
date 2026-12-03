@@ -108,10 +108,27 @@ function adJsonLd(ad, images = []) {
   return productJsonLd(ad, images);
 }
 
+/**
+ * FAQPage schema for the FAQ page only. `items` is a list of
+ * { question, answer } plain strings.
+ */
+function faqJsonLd(items) {
+  return toSafeJson({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((it) => ({
+      '@type': 'Question',
+      name: it.question,
+      acceptedAnswer: { '@type': 'Answer', text: it.answer },
+    })),
+  });
+}
+
 module.exports = {
   websiteJsonLd,
   breadcrumbJsonLd,
   productJsonLd,
   jobPostingJsonLd,
   adJsonLd,
+  faqJsonLd,
 };

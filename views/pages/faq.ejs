@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<div class="container mt-4">
+  <%- include('../partials/breadcrumbs', { items: [{ name: t('footer.faq') }] }) %>
+  <article class="card card-pad prose">
+    <h1><%= t('faq.title') %></h1>
+    <p class="muted"><%= t('faq.intro', { siteName: site.name }) %></p>
+
+    <% items.forEach(function (item) { %>
+      <h2><%= item.question %></h2>
+      <p><%= item.answer %></p>
+    <% }); %>
+
+    <p class="muted small"><%= t('faq.stillHelp') %> <a href="/contact/"><%= t('legal.contact.title') %></a></p>
+  </article>
+</div>
+<%- include('../partials/foot') %>

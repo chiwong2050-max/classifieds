@@ -62,6 +62,7 @@ module.exports = function adRoutes(app) {
       contactOk: req.query.contact === 'ok',
       reportOk: req.query.report === 'ok',
       reportError: req.query.report === 'error',
+      claimOk: req.query.claim === 'ok',
       turnstileEnabled: config.turnstile.enabled,
       turnstileSiteKey: config.turnstile.siteKey,
     });
@@ -111,6 +112,30 @@ module.exports = function adRoutes(app) {
 
       ads.createReport({ ad_id: ad.id, public_id: ad.public_id, reason, message, ip_hash: hashIp(req.ip) });
       return res.redirect(`${adUrl(ad)}?report=ok#report`);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // --- Claim an existing listing -------------------------------------------
+  // The "may already be listed" hint offers this to the rightful owner. We only
+  // ever email the private manage link to the address already stored on that ad
+  // (the existing owner email flow), so no new account or login is introduced.
+  // The response is always the same, whether or not the ad exists, so it cannot
+  // be used to probe which ads are real.
+  app.post('/ad/:publicId/claim', actionLimiter, async (req, res, next) => {
+    try {
+      const publicId = String(req.params.publicId || '');
+      const ad = ads.getByPublicId(publicId);
+      if (ad) {
+        await mailer.sendManageLink({
+          to: ad.contact_email,
+          adTitle: ad.title,
+          manageUrl: `${config.site.url}/manage/${ad.manage_token}`,
+        });
+      }
+      const target = ad ? adUrl(ad) : `/ad/${encodeURIComponent(publicId)}`;
+      return res.redirect(`${target}?claim=ok#contact`);
     } catch (err) {
       return next(err);
     }

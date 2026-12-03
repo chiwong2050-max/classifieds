@@ -135,6 +135,25 @@ function sendContactRelay({ to, adTitle, adUrl, fromName, fromEmail, body }) {
   });
 }
 
+/**
+ * Re-send an existing ad's private manage link to the address already on that
+ * ad. Used by the "claim" step, so the owner email flow stays the only way to
+ * take control of a listing (no separate account or login).
+ */
+function sendManageLink({ to, adTitle, manageUrl }) {
+  return sendMail({
+    to,
+    subject: t('mail.manageSubject', { siteName: config.site.name }),
+    text: [
+      t('mail.manageIntro', { adTitle, siteName: config.site.name }),
+      '',
+      manageUrl,
+      '',
+      t('mail.manageIgnore'),
+    ].join('\n'),
+  });
+}
+
 module.exports = {
   sendMail,
   sendMagicLink,
@@ -142,4 +161,5 @@ module.exports = {
   sendAdApproved,
   sendAdRejected,
   sendContactRelay,
+  sendManageLink,
 };

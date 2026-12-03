@@ -40,7 +40,9 @@
     "marketSwitcher": "Switch market",
     "otherApps": "Our other free apps",
     "rights": "© {year} {siteName}. All rights reserved.",
-    "familySafe": "Made for local communities. No personals, no adult content."
+    "familySafe": "Made for local communities. No personals, no adult content.",
+    "faq": "FAQ",
+    "disclaimer": "Use ListNear at your own risk — see our <a href=\"/terms/\">Terms</a>."
   },
   "apps": {
     "dealpass": { "name": "DealPass", "desc": "Local deals near you" },
@@ -90,6 +92,28 @@
     "locations": "Locations",
     "metaTitle": "Browse all categories and locations",
     "metaDescription": "Browse every category and location on {siteName} - jobs, for sale, vehicles, property, services, community, pets and events."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "metaDescription": "Answers about posting, how ads are reviewed, reporting a problem, favourites and staying safe on {siteName}.",
+    "intro": "Quick answers about using {siteName}.",
+    "stillHelp": "Still need a hand?",
+    "q": {
+      "post": "How do I post an ad?",
+      "review": "How are ads reviewed?",
+      "report": "How do I report a problem?",
+      "favourites": "How do favourites work?",
+      "safe": "How do I stay safe when meeting someone?",
+      "support": "How can I support the site?"
+    },
+    "a": {
+      "post": "Choose a category, add a clear title, a short description and a photo or two, then pick your location. No account is needed - you just verify your email with the link we send you. It takes under a minute.",
+      "review": "Every ad is read by a person before it goes live. Our automated filters also flag anything that may break the family-safe rules, so a moderator can take a closer look. Nothing is published automatically.",
+      "report": "On any ad, open Report this ad and choose a reason such as spam, a prohibited item or a duplicate. Our moderators review every report. For an urgent safety concern, contact your local emergency services first.",
+      "favourites": "Tap Save on an ad to keep it in your list. Your saved ads stay on your own device only - there is no account and nothing is uploaded. You can share a link to your list, and anyone can open it or save it to their own device.",
+      "safe": "Meet in a busy, well-lit public place during the day, take someone with you, and inspect the item before you pay. Never send money before seeing the item, and keep your messages on the platform. See our safety tips for more.",
+      "support": "If you find ListNear useful, you can buy us a coffee using the Support link in the footer. It is optional, and it helps keep the site running and free."
+    }
   },
   "area": {
     "wikiAttribution": "From Wikipedia",
@@ -187,6 +211,7 @@
     "pageSuffix": " (Page {page})",
     "searchResultsFor": "Search results for \"{query}\"",
     "searchIn": "Search classifieds in {place}",
+    "didYouMean": "Showing results for",
     "metaSearch": "Search results on {siteName}{queryClause} in {place}. Family-safe and reviewed.",
     "metaCategory": "Browse {count} {category} listings in {place}. Buy and sell safely on {siteName} - every ad is reviewed.",
     "metaAll": "Browse {count} classified ads in {place}: jobs, cars, property, services and more. Family-safe and reviewed on {siteName}."
@@ -200,6 +225,7 @@
     "contactIntro": "Your message is relayed by email. The seller's address is never shown, and yours is only shared with them.",
     "contactOk": "Thanks — your message has been sent.",
     "contactError": "Please fill in your name, a valid email and a message.",
+    "claimOk": "If this ad is yours, we've emailed the private manage link to the address already on file.",
     "yourName": "Your name",
     "yourEmail": "Your email",
     "message": "Message",
@@ -225,6 +251,7 @@
     "metaViews": "Views",
     "share": "Share",
     "messageSeller": "Message seller",
+    "call": "Call",
     "staySafe": "Stay safe",
     "safeTipMeetPublic": "Meet in a public place.",
     "safeTipNoAdvance": "Never send money before seeing the item.",
@@ -290,6 +317,9 @@
     "yourName": "Your name",
     "email": "Email",
     "emailHint": "We email you a link to verify. Your address is never shown publicly.",
+    "phone": "Phone (optional)",
+    "phoneHint": "Optional. If you add a number, buyers see a Call button. Leave it empty to keep it private.",
+    "phoneInvalid": "Please enter a valid phone number, or leave it empty.",
     "honeypotLabel": "Leave this empty",
     "agree": "I agree to the <a href=\"{termsHref}\">terms</a> and confirm my ad follows the <a href=\"{safetyHref}\">safety policy</a> (no personals, adult, gambling, weapons or drug content).",
     "submit": "Submit ad for review",
@@ -343,6 +373,13 @@
     "badEmail": "That doesn't look like a valid email address. Please check it and try again.",
     "postAgain": "You can also post your ad again to get a new link.",
     "postAgainBtn": "Post your ad again"
+  },
+  "dup": {
+    "hintTitle": "This may already be listed",
+    "hintBody": "We found a very similar ad that could be the same one:",
+    "ownerNote": "If that ad is yours and you'd like to manage it, we can email the private manage link to the address already on that ad.",
+    "claim": "Email me the manage link",
+    "newNote": "If your ad is different, you can ignore this - your new ad is on its way and will still be reviewed as usual."
   },
   "manage": {
     "title": "Manage your ad",
@@ -482,6 +519,8 @@
       "liabilityBody": "The service is provided \"as is\". To the extent permitted by law, we exclude liability for any loss arising from use of the site or from dealings between users.",
       "changesH": "Changes",
       "changesBody": "We may update these terms. Continued use of the site means you accept the updated terms.",
+      "disclaimerH": "Use at your own risk",
+      "disclaimerBody": "You use ListNear at your own risk. We provide a venue that connects buyers and sellers and we are not a party to any deal, so please inspect items, meet safely and take care. See the Liability section above for more.",
       "note": "This is a template provided for the demo build. Review it with a qualified professional before relying on it in production."
     },
     "safety": {
@@ -511,7 +550,9 @@
       "communityH": "Built for local communities",
       "communityBody": "We run a separate site for each country, so listings, prices and locations always feel local. We add new countries as soon as we have a full, accurate list of their regions and cities.",
       "contactH": "Get in touch",
-      "contactBody": "Questions, feedback or a partnership idea? Email us at <a href=\"mailto:{email}\">{email}</a>."
+      "contactBody": "Questions, feedback or a partnership idea? Email us at <a href=\"mailto:{email}\">{email}</a>.",
+      "disclaimerH": "Use at your own risk",
+      "disclaimerBody": "{siteName} connects buyers and sellers; you use the site and arrange any deal at your own risk. Please read our <a href=\"/terms/\">Terms of Use</a>."
     },
     "contact": {
       "title": "Contact",
@@ -572,12 +613,40 @@
       "other": "{count} photos selected"
     }
   },
+  "textSize": {
+    "title": "Text size",
+    "open": "Text size and saved ads",
+    "close": "Close",
+    "smaller": "Smaller text",
+    "normal": "Normal text",
+    "larger": "Larger text",
+    "largest": "Largest text"
+  },
+  "savedList": {
+    "title": "My list",
+    "save": "Save",
+    "saved": "Saved",
+    "remove": "Remove",
+    "open": "Open",
+    "share": "Share",
+    "shareList": "Share my list",
+    "shareTitle": "My saved ads",
+    "shareMeta": "A shared list of saved ads on {siteName}.",
+    "saveAll": "Save all to my list",
+    "savedAll": "Saved to your list",
+    "empty": "No saved ads yet. Tap Save on any ad to keep it here.",
+    "keptNote": "Kept on this device only.",
+    "listAria": "Saved ads"
+  },
   "mail": {
     "magicSubject": "Confirm your {siteName} ad",
     "magicIntro": "Thanks for posting on {siteName}.",
     "magicAction": "Click the link below to verify your email and submit your ad for review.",
     "magicExpiry": "This link expires in 60 minutes.",
     "magicIgnore": "If you did not request this, you can safely ignore this email.",
+    "manageSubject": "Your {siteName} ad manage link",
+    "manageIntro": "Here is the private manage link for your ad \"{adTitle}\" on {siteName}.",
+    "manageIgnore": "If you did not request this, you can safely ignore this email.",
     "renewSubject": "Your {siteName} ad is about to expire",
     "renewIntro": "Your ad \"{adTitle}\" on {siteName} will expire soon.",
     "renewAction": "Renew it with one click to keep it visible for another {days} days:",
@@ -596,6 +665,10 @@
     "contactMessageLabel": "Message:",
     "contactAdLink": "Ad link: {adUrl}",
     "contactReply": "Reply directly to this email to respond to the buyer."
+  },
+  "llms": {
+    "intro": "{siteName} is a family-safe local classifieds marketplace for buying and selling near you.",
+    "body": "Ads are free to post and no account is needed, and every ad is reviewed by a person before it goes live. There are no personals, dating or adult categories, and no gambling, weapons or drug listings."
   },
   "moderation": {
     "liveAnimalSale": "possible live-animal sale"

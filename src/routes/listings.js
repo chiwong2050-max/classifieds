@@ -4,9 +4,10 @@ const config = require('../config');
 const ads = require('../db/ads');
 const areas = require('../config/areas');
 const { CATEGORIES, getCategory, categoryName } = require('../config/categories');
-const { getCountry, getState, getCity, slugify } = require('../config/locations');
+const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
 const { listingUrl, absolute } = require('../utils/urls');
 const { breadcrumbJsonLd } = require('../utils/jsonld');
+const { suggestPlace } = require('../utils/spelling');
 const { t } = require('../config/i18n');
 
 const PER_PAGE = 24;
@@ -103,11 +104,44 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     priceMax: toCents(req.query.priceMax),
   };
 
-  const { rows, total } = ads.searchAds(filters, {
+  let { rows, total } = ads.searchAds(filters, {
     limit: PER_PAGE,
     offset: (page - 1) * PER_PAGE,
     sort,
   });
+
+  // Typo-tolerant search: when a keyword search finds nothing, look for a close
+  // seeded place name ("melborne" -> "Melbourne"), re-run scoped to that real
+  // place, and tell the visitor what we showed instead. We only ever offer a
+  // real catalogue place - never a fabricated ad - and exact postcode, town and
+  // title matches are untouched because this runs only when the query found 0.
+  let didYouMean = null;
+  if (isSearch && filters.q && total === 0) {
+    const suggestion = suggestPlace(filters.q);
+    const cityRec = suggestion ? allCities().find((c) => c.cityName === suggestion.suggestion) : null;
+    if (cityRec && cityRec.country === loc.country) {
+      const corrected = ads.searchAds(
+        {
+          country: filters.country,
+          state: cityRec.state,
+          city: cityRec.city,
+          category: filters.category,
+          q: null,
+          priceMin: filters.priceMin,
+          priceMax: filters.priceMax,
+        },
+        { limit: PER_PAGE, offset: (page - 1) * PER_PAGE, sort }
+      );
+      rows = corrected.rows;
+      total = corrected.total;
+      loc = { ...loc, state: cityRec.state, stateName: cityRec.stateName, city: cityRec.city, cityName: cityRec.cityName };
+      didYouMean = {
+        place: cityRec.cityName,
+        href: listingUrl({ country: cityRec.country, state: cityRec.state, city: cityRec.city }),
+      };
+    }
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   // --- Titles, meta, canonical, robots, breadcrumbs ---
@@ -206,6 +240,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     allCategories: CATEGORIES,
     siblingCities,
     isSearch,
+    didYouMean,
   });
 }
 

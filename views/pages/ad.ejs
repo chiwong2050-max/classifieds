@@ -30,6 +30,7 @@
         <h2><%= t('ad.contactSeller') %></h2>
         <p class="muted small"><%= t('ad.contactIntro') %></p>
         <% if (contactOk) { %><div class="alert alert-ok"><%= t('ad.contactOk') %></div><% } %>
+        <% if (claimOk) { %><div class="alert alert-ok"><%= t('ad.claimOk') %></div><% } %>
         <% if (query.contact === 'error') { %><div class="alert alert-err"><%= t('ad.contactError') %></div><% } %>
         <form method="post" action="/ad/<%= ad.public_id %>/contact">
           <div class="form-grid">
@@ -98,6 +99,18 @@
         <div class="row mt-4">
           <button class="btn btn-brand grow" type="button" data-share data-title="<%= ad.title %>" data-url="<%= canonical %>" data-copied-label="<%= t('js.linkCopied') %>" data-prompt-label="<%= t('js.copyLink') %>"><%= t('ad.share') %></button>
           <a class="btn btn-primary grow" href="#contact"><%= t('ad.messageSeller') %></a>
+        </div>
+        <div class="row mt-4">
+          <% if (ad.phone) { %>
+            <a class="btn btn-outline grow" href="tel:<%= String(ad.phone).replace(/[^0-9+]/g, '') %>"><%= t('ad.call') %></a>
+          <% } %>
+          <button class="btn btn-outline grow" type="button" data-save-ad
+                  data-id="<%= ad.public_id %>"
+                  data-title="<%= ad.title %>"
+                  data-url="<%= urls.adUrl(ad) %>"
+                  data-image="<%= images.length ? imageUrl(images[0].filename) : '' %>"
+                  data-label-save="<%= t('savedList.save') %>"
+                  data-label-saved="<%= t('savedList.saved') %>"><%= t('savedList.save') %></button>
         </div>
       </div>
 

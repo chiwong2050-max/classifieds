@@ -11,6 +11,20 @@
       <p class="muted"><%= t('verifySent.honeypot') %></p>
     <% } %>
     <p class="muted small"><%= t('verifySent.notReceived') %></p>
+    <% if (typeof duplicate !== 'undefined' && duplicate && !honeypotDropped && !resent) { %>
+      <%# Calm, non-blocking hint: a similar listing may already exist. The new
+          ad is still accepted and reviewed as normal. %>
+      <div class="alert alert-warn mt-4">
+        <p class="mb-0"><strong><%= t('dup.hintTitle') %></strong></p>
+        <p><%= t('dup.hintBody') %></p>
+        <p><a href="<%= duplicate.url %>"><%= duplicate.title %></a></p>
+        <p class="small"><%= t('dup.ownerNote') %></p>
+        <form method="post" action="/ad/<%= duplicate.public_id %>/claim">
+          <button class="btn btn-outline btn-sm" type="submit"><%= t('dup.claim') %></button>
+        </form>
+        <p class="small muted mb-0"><%= t('dup.newNote') %></p>
+      </div>
+    <% } %>
     <% if (!honeypotDropped) { %>
       <%- include('../partials/resendLink', { email: submittedEmail }) %>
     <% } %>

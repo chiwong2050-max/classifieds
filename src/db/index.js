@@ -49,8 +49,21 @@ function connectionFor(site) {
   conn.pragma('busy_timeout = 5000');
   // Idempotent schema (all statements use IF NOT EXISTS).
   conn.exec(SCHEMA);
+  migrate(conn);
   pool.set(file, { conn, site: s });
   return conn;
+}
+
+/**
+ * Additive migrations for databases created before a column existed.
+ * `CREATE TABLE IF NOT EXISTS` never alters an existing table, so new columns
+ * are added here once, guarded by a check. Safe to run on every connection.
+ */
+function migrate(conn) {
+  const columns = conn.pragma('table_info(ads)').map((c) => c.name);
+  if (!columns.includes('phone')) {
+    conn.exec('ALTER TABLE ads ADD COLUMN phone TEXT');
+  }
 }
 
 /** The connection for the active request (or the default market). */

@@ -3,7 +3,8 @@
 const config = require('../config');
 const ads = require('../db/ads');
 const { LOCATIONS, locations } = require('../config/locations');
-const { websiteJsonLd } = require('../utils/jsonld');
+const { websiteJsonLd, faqJsonLd } = require('../utils/jsonld');
+const { adUrl, imageUrl, absolute } = require('../utils/urls');
 const { t } = require('../config/i18n');
 
 module.exports = function pageRoutes(app) {
@@ -45,6 +46,75 @@ module.exports = function pageRoutes(app) {
       canonical: `${config.site.url}/browse/`,
       counts,
     });
+  });
+
+  // --- FAQ ------------------------------------------------------------------
+  // Answers live in the locale files so each market reads in its own words.
+  // FAQPage JSON-LD is emitted on this page only (see the head partial).
+  const FAQ_KEYS = ['post', 'review', 'report', 'favourites', 'safe', 'support'];
+  app.get('/faq/', (req, res) => {
+    const items = FAQ_KEYS.map((key) => ({
+      question: t(`faq.q.${key}`),
+      answer: t(`faq.a.${key}`, { siteName: config.site.name }),
+    }));
+    res.render('pages/faq', {
+      title: t('faq.title'),
+      metaDescription: t('faq.metaDescription', { siteName: config.site.name }),
+      canonical: `${config.site.url}/faq/`,
+      items,
+      jsonLd: faqJsonLd(items),
+    });
+  });
+
+  // --- Shared "my list" (device-only favourites) ----------------------------
+  // A visitor's saved ads live on their own device. This page lets them open a
+  // shared list (ad ids in the query) and copy it into their device list. It is
+  // never indexed and needs no account.
+  app.get('/my-list/', (req, res) => {
+    const ids = String(req.query.ids || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 50);
+    const items = [];
+    for (const id of ids) {
+      const ad = ads.getByPublicId(id);
+      if (!ad) continue;
+      const image = ads.getPrimaryImage(ad.id);
+      items.push({
+        id: ad.public_id,
+        title: ad.title,
+        url: adUrl(ad),
+        shareUrl: absolute(adUrl(ad)),
+        image: image ? imageUrl(image.filename) : null,
+      });
+    }
+    res.render('pages/my-list', {
+      title: t('savedList.shareTitle'),
+      metaDescription: t('savedList.shareMeta', { siteName: config.site.name }),
+      canonical: `${config.site.url}/my-list/`,
+      robots: 'noindex,follow',
+      items,
+    });
+  });
+
+  // --- llms.txt -------------------------------------------------------------
+  // A short, plain-text summary for AI crawlers. Public and always allowed.
+  app.get('/llms.txt', (req, res) => {
+    const lines = [
+      `# ${config.site.name}`,
+      '',
+      `> ${t('llms.intro', { siteName: config.site.name })}`,
+      '',
+      t('llms.body', { siteName: config.site.name }),
+      '',
+      '- https://listnear.app - United States',
+      '- https://au.listnear.app - Australia',
+      '',
+      `${t('legal.contact.title')}: ${config.site.contactEmail}`,
+      '',
+    ];
+    res.type('text/plain').send(lines.join('\n'));
   });
 
   // --- Static / legal pages -------------------------------------------------

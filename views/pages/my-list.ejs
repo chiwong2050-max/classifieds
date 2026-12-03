@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<div class="container mt-4">
+  <%- include('../partials/breadcrumbs', { items: [{ name: t('savedList.shareTitle') }] }) %>
+  <div class="section-head">
+    <div>
+      <h1 class="mb-0"><%= t('savedList.shareTitle') %></h1>
+      <p class="muted small mb-0"><%= t('savedList.keptNote') %></p>
+    </div>
+    <% if (items.length) { %>
+      <button class="btn btn-primary" type="button" data-save-all
+              data-label="<%= t('savedList.saveAll') %>"
+              data-saved-label="<%= t('savedList.savedAll') %>"><%= t('savedList.saveAll') %></button>
+    <% } %>
+  </div>
+
+  <% if (items.length) { %>
+    <div class="grid grid-cards">
+      <% items.forEach(function (item) { %>
+        <article class="card ad-card" data-saved-item
+                 data-id="<%= item.id %>"
+                 data-title="<%= item.title %>"
+                 data-url="<%= item.url %>"
+                 data-image="<%= item.image || '' %>">
+          <a class="thumb" href="<%= item.url %>">
+            <% if (item.image) { %>
+              <img src="<%= item.image %>" alt="" loading="lazy" width="480" height="360">
+            <% } else { %>
+              <span class="ph" aria-hidden="true"><%- include('../partials/icon', { name: 'tag', klass: 'ph-ico' }) %></span>
+            <% } %>
+          </a>
+          <div class="body">
+            <a class="title" href="<%= item.url %>"><%= item.title %></a>
+            <div class="row mt-4">
+              <a class="btn btn-sm btn-primary grow" href="<%= item.url %>"><%= t('savedList.open') %></a>
+              <button class="btn btn-sm btn-brand grow" type="button" data-share data-title="<%= item.title %>" data-url="<%= item.shareUrl %>" data-copied-label="<%= t('js.linkCopied') %>" data-prompt-label="<%= t('js.copyLink') %>"><%= t('savedList.share') %></button>
+            </div>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <div class="card card-pad center"><p class="muted mb-0"><%= t('savedList.empty') %></p></div>
+  <% } %>
+
+  <p class="mt-6"><a class="small" href="/browse/"><%= t('error.browseListings') %></a></p>
+</div>
+<%- include('../partials/foot') %>

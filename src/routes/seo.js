@@ -52,9 +52,11 @@ module.exports = function seoRoutes(app) {
     // Core pages.
     urls.push({ loc: `${config.site.url}/`, changefreq: 'daily', priority: '1.0' });
     urls.push({ loc: `${config.site.url}/browse/`, changefreq: 'daily', priority: '0.8' });
-    for (const p of ['/about/', '/contact/', '/privacy/', '/terms/', '/safety/']) {
+    for (const p of ['/about/', '/contact/', '/privacy/', '/terms/', '/safety/', '/faq/']) {
       urls.push({ loc: `${config.site.url}${p}`, changefreq: 'monthly', priority: '0.3' });
     }
+    // Machine-readable summary for AI crawlers (plain text, public).
+    urls.push({ loc: `${config.site.url}/llms.txt`, changefreq: 'monthly', priority: '0.2' });
 
     // Location + category pages that currently have active ads.
     const seen = new Set();

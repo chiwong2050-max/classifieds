@@ -4,6 +4,7 @@ const config = require('../config');
 const ads = require('../db/ads');
 const { getCategory } = require('../config/categories');
 const { getCountry, getState, getCity, slugify } = require('../config/locations');
+const { adUrl } = require('../utils/urls');
 const { shortId, hashIp } = require('../utils/helpers');
 const { processUploads } = require('../services/images');
 const { moderateAd } = require('../services/moderation');
@@ -14,6 +15,8 @@ const { turnstileMiddleware } = require('../middleware/turnstile');
 const { t } = require('../config/i18n');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Optional phone: letters are refused, and we ask for at least six digits.
+const PHONE_RE = /^[0-9+()\-.\s]{6,25}$/;
 
 // Sentinel value for the "City not listed" free-text option in the city select.
 const OTHER_CITY = '__other__';
@@ -49,6 +52,7 @@ function validate(body) {
   const cityOther = String(body.city_other || '').trim();
   const contactName = String(body.contact_name || '').trim();
   const contactEmail = String(body.contact_email || '').trim();
+  const phone = String(body.phone || '').trim();
 
   if (title.length < 6) errors.title = t('post.errorTitle');
   if (title.length > 120) errors.title = t('post.errorTitleMax');
@@ -69,11 +73,15 @@ function validate(body) {
   }
   if (!contactName) errors.contact_name = t('post.errorName');
   if (!EMAIL_RE.test(contactEmail)) errors.contact_email = t('post.errorEmail');
+  // Phone is optional; only reject it when it is clearly not a phone number.
+  if (phone && (!PHONE_RE.test(phone) || phone.replace(/\D/g, '').length < 6)) {
+    errors.phone = t('post.phoneInvalid');
+  }
   if (String(body.agree || '') !== 'yes') errors.agree = t('post.errorAgree');
 
   return {
     errors,
-    values: { title, description, category, country, state, city, cityOther, contactName, contactEmail },
+    values: { title, description, category, country, state, city, cityOther, contactName, contactEmail, phone },
     hasErrors: Object.keys(errors).length > 0,
   };
 }
@@ -151,6 +159,7 @@ module.exports = function postRoutes(app) {
             submittedEmail: String(body.contact_email || '').trim(),
             honeypotDropped: true,
             resent: false,
+            duplicate: null,
           });
         }
 
@@ -186,6 +195,19 @@ module.exports = function postRoutes(app) {
             preselect: { country: values.country, state: values.state, city: values.city, category: values.category },
           });
         }
+
+        // Before the ad is accepted, look for one that may already be listed.
+        // This is a calm hint only - it never blocks a genuinely new ad and
+        // never changes the existing one. Shown on the verify-sent page.
+        const match = ads.findPossibleDuplicate({
+          title: values.title,
+          city: place.slug,
+          contact_email: values.contactEmail,
+          phone: values.phone,
+        });
+        const duplicate = match
+          ? { public_id: match.public_id, title: match.title, url: adUrl(match) }
+          : null;
 
         // Image processing can fail on a corrupt upload; show a plain error on
         // the form rather than a 500.
@@ -223,6 +245,7 @@ module.exports = function postRoutes(app) {
             attrs,
             contact_name: values.contactName,
             contact_email: values.contactEmail,
+            phone: values.phone || null,
             status: 'pending',
             is_flagged: moderation.isFlagged,
             flag_reasons: moderation.reasons,
@@ -244,6 +267,7 @@ module.exports = function postRoutes(app) {
           // The honeypot path above sets it to true.
           honeypotDropped: false,
           resent: false,
+          duplicate,
         });
       } catch (err) {
         return next(err);
@@ -292,6 +316,7 @@ module.exports = function postRoutes(app) {
         submittedEmail: email,
         honeypotDropped: false,
         resent: true,
+        duplicate: null,
       });
     } catch (err) {
       return next(err);
