@@ -6,12 +6,16 @@ const areas = require('../config/areas');
 const { CATEGORIES, getCategory, categoryName } = require('../config/categories');
 const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
 const { listingUrl, absolute } = require('../utils/urls');
-const { breadcrumbJsonLd } = require('../utils/jsonld');
+const { breadcrumbJsonLd, placeJsonLd } = require('../utils/jsonld');
+const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const { t } = require('../config/i18n');
 
 const PER_PAGE = 24;
 const SORTS = ['recent', 'price-asc', 'price-desc'];
+// Town/suburb index pagination (country/state hub pages).
+const HUB_PER_PAGE = 60;
+const HUB_MATCH_MIN = 0.8;
 
 function toCents(dollars) {
   if (dollars === undefined || dollars === null || dollars === '') return null;
@@ -85,6 +89,117 @@ function locationFromQuery(query) {
   }
   if (query.category && getCategory(query.category)) parts.category = query.category;
   return parts;
+}
+
+// --- Country/state hub index ------------------------------------------------
+// A state page lists its towns A-Z (biggest first) with a typo-tolerant search
+// that also accepts a postcode. The list is assembled from the light per-state
+// `_index.json` (written by the area build/enrich jobs) plus the seeded
+// catalogue cities, so a state with no area files yet still lists its cities.
+
+/** Grouping letter for a town name (accent-folded; non-letters group as "#"). */
+function accentLetter(name) {
+  const first = String(name || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .charAt(0)
+    .toUpperCase();
+  return /[A-Z]/.test(first) ? first : '#';
+}
+
+/** Merge the per-state town index with the seeded catalogue cities. */
+function stateTowns(country, state) {
+  const bySlug = new Map();
+  for (const e of areas.stateIndex(country, state)) {
+    if (!e.slug || !e.name) continue;
+    bySlug.set(e.slug, {
+      slug: e.slug,
+      name: e.name,
+      population: Number.isFinite(e.population) ? e.population : 0,
+      postcode: e.postcode || null,
+    });
+  }
+  const region = getState(country, state);
+  for (const cityName of (region && region.cities) || []) {
+    const slug = slugify(cityName);
+    if (bySlug.has(slug)) continue;
+    bySlug.set(slug, { slug, name: cityName, population: 0, postcode: null });
+  }
+  return [...bySlug.values()];
+}
+
+/** Filter a town list by a search query (postcode or typo-tolerant name). */
+function matchTowns(towns, q) {
+  const raw = String(q || '').trim();
+  if (!raw) return { towns, fuzzy: false };
+  const needle = normName(raw);
+  const digits = raw.replace(/[^0-9]/g, '');
+  const exact = towns.filter((item) => {
+    if (digits && item.postcode && String(item.postcode).split(/\s+/).includes(digits)) return true;
+    return needle.length >= 2 && normName(item.name).includes(needle);
+  });
+  if (exact.length) return { towns: exact, fuzzy: false };
+  // Nothing exact: offer the closest real town name (typo tolerance).
+  let best = null;
+  let bestScore = 0;
+  for (const item of towns) {
+    const score = similarity(needle, normName(item.name));
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+  if (best && bestScore >= HUB_MATCH_MIN) return { towns: [best], fuzzy: true };
+  return { towns: [], fuzzy: false };
+}
+
+/** Build the country (states) or state (towns A-Z) hub index, or null. */
+function buildHub(loc, query) {
+  if (loc.category || loc.city) return null;
+
+  if (!loc.state) {
+    const country = getCountry(loc.country);
+    const states = Object.entries(country.regions)
+      .map(([slug, region]) => ({
+        slug,
+        name: region.name,
+        href: listingUrl({ country: loc.country, state: slug }),
+        towns: areas.stateIndex(loc.country, slug).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { kind: 'states', states };
+  }
+
+  const all = stateTowns(loc.country, loc.state).sort(
+    (a, b) => b.population - a.population || a.name.localeCompare(b.name)
+  );
+  const letters = [...new Set(all.map((town) => accentLetter(town.name)))].sort();
+  const letter = /^[A-Z#]$/i.test(String(query.letter || '')) ? String(query.letter).toUpperCase() : null;
+  let list = letter ? all.filter((town) => accentLetter(town.name) === letter) : all;
+  const q = String(query.tq || '').trim();
+  if (q) list = matchTowns(list, q).towns;
+
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / HUB_PER_PAGE));
+  const page = Math.min(totalPages, Math.max(1, parseInt(query.hp, 10) || 1));
+  const towns = list
+    .slice((page - 1) * HUB_PER_PAGE, page * HUB_PER_PAGE)
+    .map((town) => ({
+      ...town,
+      href: listingUrl({ country: loc.country, state: loc.state, city: town.slug }),
+    }));
+
+  return {
+    kind: 'towns',
+    towns,
+    letters,
+    letter,
+    q,
+    total,
+    page,
+    totalPages,
+    baseUrl: listingUrl(loc),
+  };
 }
 
 /**
@@ -176,7 +291,16 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       ? t('listing.metaCategory', { count: total, category: catLabel.toLowerCase(), place: placeLabel, siteName: config.site.name })
       : t('listing.metaAll', { count: total, place: placeLabel, siteName: config.site.name });
     canonical = absolute(listingUrl(loc));
-    const hasFilterQuery = Boolean(filters.q || filters.priceMin != null || filters.priceMax != null || sort !== 'recent' || page > 1);
+    const hasFilterQuery = Boolean(
+      filters.q ||
+        filters.priceMin != null ||
+        filters.priceMax != null ||
+        sort !== 'recent' ||
+        page > 1 ||
+        req.query.tq ||
+        req.query.letter ||
+        (parseInt(req.query.hp, 10) || 1) > 1
+    );
     robots = hasFilterQuery ? 'noindex,follow' : 'index,follow';
     crumbs = [{ name: t('breadcrumb.home'), url: '/' }];
     crumbs.push({ name: loc.countryName, url: listingUrl({ country: loc.country }) });
@@ -221,15 +345,26 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     ? countryObj.regions[loc.state].cities.map((name) => ({ slug: slugify(name), name }))
     : [];
 
+  // Country/state hub index (states list, or towns A-Z with search).
+  const hub = !isSearch ? buildHub(loc, req.query) : null;
+
+  // BreadcrumbList always; a Place block on a town page (Country > State > Town).
+  const jsonLd = [breadcrumbJsonLd(crumbs)];
+  if (areaHub) {
+    const place = placeJsonLd(areaHub, { stateName: loc.stateName, countryName: loc.countryName });
+    if (place) jsonLd.push(place);
+  }
+
   res.render('pages/listing', {
     title,
     metaDescription,
     canonical,
     robots,
-    jsonLd: breadcrumbJsonLd(crumbs),
+    jsonLd,
     loc,
     crumbs,
     areaHub,
+    hub,
     rows,
     total,
     page,

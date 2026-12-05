@@ -1,0 +1,50 @@
+<%#
+  Area hub extras: the blocks that sit BELOW the classifieds on a town page -
+  nearby towns, local places and local businesses. Each renders only when the
+  real data exists; a section with no data is never shown empty.
+%>
+<% var hasExtras = area.nearby.length || area.places.length || area.businesses.length; %>
+<% if (hasExtras) { %>
+  <% if (area.nearby.length) { %>
+    <section class="section area-block">
+      <h2 class="small muted"><%= t('area.nearby') %></h2>
+      <ul class="area-list area-inline">
+        <% area.nearby.forEach(function (n) { %>
+          <li>
+            <% if (n.href) { %><a href="<%= n.href %>"><%= n.name %></a><% } else { %><%= n.name %><% } %>
+            <% if (n.km !== null && n.km !== undefined) { %> <span class="muted small"><%= t('area.nearbyKm', { km: n.km }) %></span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% } %>
+
+  <% if (area.places.length) { %>
+    <section class="section area-block">
+      <h2 class="small muted"><%= t('area.places') %></h2>
+      <ul class="area-list">
+        <% area.places.forEach(function (pl) { %>
+          <li>
+            <% if (pl.osmUrl) { %><a href="<%= pl.osmUrl %>" rel="noopener" target="_blank"><%= pl.name %></a><% } else { %><%= pl.name %><% } %>
+            <span class="muted small"><%= pl.type %></span>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% } %>
+
+  <% if (area.businesses.length) { %>
+    <section class="section area-block">
+      <h2 class="small muted"><%= t('area.businesses') %></h2>
+      <ul class="area-list">
+        <% area.businesses.forEach(function (b) { %>
+          <li><a href="<%= b.url %>" rel="noopener"><%= b.name %></a><% if (b.category) { %> <span class="muted small"><%= b.category %></span><% } %></li>
+        <% }); %>
+      </ul>
+    </section>
+  <% } %>
+<% } %>
+
+<% if (area.wiki || area.photo) { %>
+  <p class="small muted area-credit"><%= t('area.credits') %></p>
+<% } %>

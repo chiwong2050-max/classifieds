@@ -1,0 +1,88 @@
+<%#
+  Country/state hub index.
+    - On a country page: the list of its states/regions.
+    - On a state page: an A-Z index of its towns and suburbs with a
+      typo-tolerant search box (a town name or a postcode) and pagination that
+      shows real page numbers.
+  Everything here is real data (seeded catalogue cities + areas the server team
+  has dropped). Nothing is invented, and the block is hidden when empty.
+%>
+<% var hubQuery = query || {}; %>
+
+<% if (hub.kind === 'states' && hub.states.length) { %>
+  <section class="section hub-index">
+    <h2 class="small muted"><%= t('hub.statesTitle') %></h2>
+    <p class="muted small"><%= t('hub.statesIntro') %></p>
+    <ul class="area-list area-inline">
+      <% hub.states.forEach(function (s) { %>
+        <li>
+          <a href="<%= s.href %>"><%= s.name %></a>
+          <% if (s.towns) { %> <span class="muted small"><%= tp('hub.count', s.towns) %></span><% } %>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
+<% if (hub.kind === 'towns') { %>
+  <section class="section hub-index">
+    <h2 class="small muted"><%= t('hub.townsTitle') %></h2>
+
+    <form method="get" action="<%= hub.baseUrl %>" class="hub-search" role="search">
+      <label for="hub-q" class="small muted"><%= t('hub.searchPlaceholder') %></label>
+      <div class="row">
+        <input id="hub-q" type="search" name="tq" value="<%= hub.q %>" placeholder="<%= t('hub.searchPlaceholder') %>">
+        <button class="btn btn-outline" type="submit"><%= t('hub.searchButton') %></button>
+      </div>
+    </form>
+
+    <% if (hub.q) { %>
+      <p class="small muted hub-note"><%= t('hub.showingFor', { q: hub.q }) %></p>
+    <% } %>
+
+    <% if (hub.letters.length) { %>
+      <div class="pill-row hub-letters">
+        <a class="pill <%= !hub.letter ? 'active' : '' %>" href="<%= hub.baseUrl + urls.withQuery(hubQuery, { letter: null, hp: null }) %>"><%= t('hub.allLetters') %></a>
+        <% hub.letters.forEach(function (L) { %>
+          <a class="pill <%= hub.letter === L ? 'active' : '' %>" href="<%= hub.baseUrl + urls.withQuery(hubQuery, { letter: L, hp: null }) %>"><%= L %></a>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <% if (hub.towns.length) { %>
+      <p class="muted small"><%= tp('hub.count', hub.total) %></p>
+      <ul class="area-list area-inline hub-towns">
+        <% hub.towns.forEach(function (town) { %>
+          <li>
+            <a href="<%= town.href %>"><%= town.name %></a>
+            <% if (town.postcode) { %> <span class="muted small"><%= town.postcode %></span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } else { %>
+      <p class="muted small"><%= t('hub.noMatches', { q: hub.q }) %></p>
+    <% } %>
+
+    <% if (hub.totalPages > 1) { %>
+      <nav class="pagination" aria-label="<%= t('pagination.aria') %>">
+        <% if (hub.page > 1) { %>
+          <a href="<%= hub.baseUrl + urls.withQuery(hubQuery, { hp: hub.page - 1 }) %>" rel="prev"><%= t('pagination.prev') %></a>
+        <% } %>
+        <% for (let p = 1; p <= hub.totalPages; p += 1) { %>
+          <% if (p === 1 || p === hub.totalPages || Math.abs(p - hub.page) <= 2) { %>
+            <% if (p === hub.page) { %>
+              <span class="current" aria-current="page"><%= p %></span>
+            <% } else { %>
+              <a href="<%= hub.baseUrl + urls.withQuery(hubQuery, { hp: p }) %>"><%= p %></a>
+            <% } %>
+          <% } else if (Math.abs(p - hub.page) === 3) { %>
+            <span aria-hidden="true">…</span>
+          <% } %>
+        <% } %>
+        <% if (hub.page < hub.totalPages) { %>
+          <a href="<%= hub.baseUrl + urls.withQuery(hubQuery, { hp: hub.page + 1 }) %>" rel="next"><%= t('pagination.next') %></a>
+        <% } %>
+      </nav>
+    <% } %>
+  </section>
+<% } %>

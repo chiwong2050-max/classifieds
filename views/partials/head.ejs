@@ -38,7 +38,9 @@
   <script src="/js/app.js" defer></script>
 
   <% if (jsonLd) { %>
-  <script type="application/ld+json"><%- jsonLd %></script>
+  <% (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).forEach(function (block) { if (block) { %>
+  <script type="application/ld+json"><%- block %></script>
+  <% } }); %>
   <% } %>
 </head>
 <body class="<%= bodyClass %>">

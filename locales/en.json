@@ -127,8 +127,25 @@
     "nearbyKm": "{km} km",
     "places": "Local places",
     "businesses": "Local businesses",
-    "freeAdsTitle": "Free ads in {area}",
-    "postFreeAd": "Post a free ad in {area}"
+    "freeAdsTitle": "Free local ads in {area}",
+    "freeAdsTitleState": "Free local ads in {area}, {state}",
+    "classifiedsTitle": "Local classifieds in {area}",
+    "postFreeAd": "Post a free ad in {area}",
+    "credits": "Area information from Wikipedia (CC BY-SA) and Wikimedia Commons."
+  },
+  "hub": {
+    "statesTitle": "States and regions",
+    "statesIntro": "Choose a state or region to see its towns and suburbs.",
+    "townsTitle": "Towns and suburbs",
+    "searchPlaceholder": "Search a town or postcode",
+    "searchButton": "Search",
+    "allLetters": "All",
+    "noMatches": "No towns match \u201c{q}\u201d here yet.",
+    "showingFor": "Showing towns matching \u201c{q}\u201d.",
+    "count": {
+      "one": "{count} town",
+      "other": "{count} towns"
+    }
   },
   "listing": {
     "allCategories": "All categories",

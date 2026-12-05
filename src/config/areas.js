@@ -152,6 +152,9 @@ function normalize(country, state, slug, raw) {
     nearby: normNearby(raw.nearby),
     places: normPlaces(raw.places),
     businesses: normBusinesses(raw.businesses),
+    // Provenance stamps written by the enrichment job (used for sitemap lastmod).
+    updated: str(raw.updated) || null,
+    lastChecked: str(raw.last_checked) || null,
   };
 }
 
@@ -245,6 +248,48 @@ function listAreas(country, state) {
   return out;
 }
 
+/**
+ * The light per-state index written by the area build/enrich jobs
+ * (`<cc>/<state>/_index.json`). This is what hub pages read so a long town list
+ * never has to open thousands of files per request. Absent file => [].
+ * @returns {Array<{slug:string, name:string, population:number|null, postcode:string|null}>}
+ */
+const INDEX_FILE = '_index.json';
+const indexCache = new Map();
+
+function normIndexEntry(raw) {
+  if (!isObject(raw)) return null;
+  const name = str(raw.name);
+  const slug = str(raw.slug);
+  if (!name || !slug) return null;
+  return { slug, name, population: num(raw.population), postcode: str(raw.postcode) || null };
+}
+
+function stateIndex(country, state) {
+  const cc = String(country || '').toLowerCase();
+  const st = String(state || '').toLowerCase();
+  if (!SEGMENT.test(cc) || !SEGMENT.test(st)) return [];
+  const file = path.join(config.areas.dir, cc, st, INDEX_FILE);
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch {
+    return [];
+  }
+  const cached = indexCache.get(file);
+  if (cached && cached.mtimeMs === stat.mtimeMs) return cached.index;
+
+  let index = [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (Array.isArray(raw)) index = raw.map(normIndexEntry).filter(Boolean);
+  } catch {
+    index = [];
+  }
+  indexCache.set(file, { mtimeMs: stat.mtimeMs, index });
+  return index;
+}
+
 /** How many optional "real" sections (beyond the intro) this area carries. */
 function sectionCount(area) {
   if (!area) return 0;
@@ -273,8 +318,10 @@ module.exports = {
   areaPath,
   loadArea,
   listAreas,
+  stateIndex,
   sectionCount,
   isRich,
+  INDEX_FILE,
   // Exposed for tests.
   normalize,
 };

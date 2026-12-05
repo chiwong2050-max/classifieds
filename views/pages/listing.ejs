@@ -10,7 +10,7 @@
   <div class="section-head">
     <div>
       <% if (hasArea) { %>
-        <h2 class="mb-0"><%= t('area.freeAdsTitle', { area: areaHub.name }) %></h2>
+        <h2 class="mb-0"><%= t('area.classifiedsTitle', { area: areaHub.name }) %></h2>
       <% } else { %>
         <h1 class="mb-0"><%= loc.category ? (categories.find(c => c.slug === loc.category) || {}).name : t('listing.allCategories') %><% if (loc.cityName) { %> <%= t('listing.inPlace', { place: loc.cityName }) %><% } else if (loc.stateName) { %> <%= t('listing.inPlace', { place: loc.stateName }) %><% } else { %> <%= t('listing.inPlace', { place: loc.countryName }) %><% } %></h1>
       <% } %>
@@ -95,6 +95,14 @@
         <p class="mt-6 mb-0"><a class="small" href="<%= baseUrl %>"><%= t('listing.clearFilters') %></a></p>
       <% } %>
     </div>
+  <% } %>
+
+  <% if (typeof hub !== 'undefined' && hub && (hub.kind === 'states' ? hub.states.length : true)) { %>
+    <%- include('../partials/hubIndex', { hub: hub }) %>
+  <% } %>
+
+  <% if (hasArea) { %>
+    <%- include('../partials/areaHubExtras', { area: areaHub }) %>
   <% } %>
 
   <% if (siblingCities.length) { %>

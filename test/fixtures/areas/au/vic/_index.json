@@ -1,0 +1,6 @@
+[
+  { "slug": "bendigo", "name": "Bendigo", "population": 99122, "postcode": "3550" },
+  { "slug": "castlemaine", "name": "Castlemaine", "population": 7506, "postcode": "3450" },
+  { "slug": "kyneton", "name": "Kyneton", "population": 7500, "postcode": "3444" },
+  { "slug": "maryborough", "name": "Maryborough", "population": 8180, "postcode": "3465" }
+]

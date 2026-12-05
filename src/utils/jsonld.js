@@ -124,6 +124,32 @@ function faqJsonLd(items) {
   });
 }
 
+/**
+ * Place schema for an area (town/suburb) hub page. Coordinates are included
+ * only when the area file has real ones; nothing is guessed.
+ */
+function placeJsonLd(area, { stateName = null, countryName = null } = {}) {
+  if (!area) return null;
+  const block = {
+    '@context': 'https://schema.org',
+    '@type': 'Place',
+    name: area.name,
+    url: absolute(`/${area.country}/${area.state}/${area.slug}/`),
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: area.name,
+      addressRegion: stateName || String(area.state || '').toUpperCase(),
+      addressCountry: String(area.country || '').toUpperCase(),
+    },
+  };
+  if (countryName) block.address.addressCountry = countryName;
+  if (Number.isFinite(area.lat) && Number.isFinite(area.lng)) {
+    block.geo = { '@type': 'GeoCoordinates', latitude: area.lat, longitude: area.lng };
+  }
+  if (area.lga || area.county) block.description = area.lga || area.county;
+  return toSafeJson(block);
+}
+
 module.exports = {
   websiteJsonLd,
   breadcrumbJsonLd,
@@ -131,4 +157,5 @@ module.exports = {
   jobPostingJsonLd,
   adJsonLd,
   faqJsonLd,
+  placeJsonLd,
 };

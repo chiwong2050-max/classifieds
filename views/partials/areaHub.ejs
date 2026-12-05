@@ -1,8 +1,9 @@
 <%#
-  Area hub: a mini community page assembled only from real data (see
-  src/config/areas.js). Every block is guarded, so nothing renders unless the
-  data exists - there is no placeholder or invented content anywhere here.
-  Rendered above the existing classifieds on a city page.
+  Area hub hero: the title plus the real community data we hold for a town
+  (see src/config/areas.js). Every block is guarded, so nothing renders unless
+  the data exists - there is no placeholder or invented content anywhere here.
+  The classifieds themselves render below; the extra blocks (nearby towns,
+  places, businesses) render after them via partials/areaHubExtras.ejs.
 %>
 <%
   var areaValue = function (n) {
@@ -10,7 +11,9 @@
   };
 %>
 <header class="area-hero">
-  <h1 class="area-title"><%= area.name %></h1>
+  <h1 class="area-title"><%= (loc && loc.stateName)
+    ? t('area.freeAdsTitleState', { area: area.name, state: loc.stateName })
+    : t('area.freeAdsTitle', { area: area.name }) %></h1>
   <% var areaRegion = area.lga || area.county; %>
   <% if (areaRegion) { %><p class="muted area-meta"><%= areaRegion %></p><% } %>
 
@@ -46,43 +49,4 @@
       <span class="small muted"> - <%= area.population.source %></span>
     <% } %>
   </p>
-<% } %>
-
-<% if (area.nearby.length) { %>
-  <section class="section area-block">
-    <h2 class="small muted"><%= t('area.nearby') %></h2>
-    <ul class="area-list area-inline">
-      <% area.nearby.forEach(function (n) { %>
-        <li>
-          <% if (n.href) { %><a href="<%= n.href %>"><%= n.name %></a><% } else { %><%= n.name %><% } %>
-          <% if (n.km !== null && n.km !== undefined) { %> <span class="muted small"><%= t('area.nearbyKm', { km: n.km }) %></span><% } %>
-        </li>
-      <% }); %>
-    </ul>
-  </section>
-<% } %>
-
-<% if (area.places.length) { %>
-  <section class="section area-block">
-    <h2 class="small muted"><%= t('area.places') %></h2>
-    <ul class="area-list">
-      <% area.places.forEach(function (pl) { %>
-        <li>
-          <% if (pl.osmUrl) { %><a href="<%= pl.osmUrl %>" rel="noopener" target="_blank"><%= pl.name %></a><% } else { %><%= pl.name %><% } %>
-          <span class="muted small"><%= pl.type %></span>
-        </li>
-      <% }); %>
-    </ul>
-  </section>
-<% } %>
-
-<% if (area.businesses.length) { %>
-  <section class="section area-block">
-    <h2 class="small muted"><%= t('area.businesses') %></h2>
-    <ul class="area-list">
-      <% area.businesses.forEach(function (b) { %>
-        <li><a href="<%= b.url %>" rel="noopener"><%= b.name %></a><% if (b.category) { %> <span class="muted small"><%= b.category %></span><% } %></li>
-      <% }); %>
-    </ul>
-  </section>
 <% } %>
