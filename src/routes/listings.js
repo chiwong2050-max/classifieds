@@ -5,10 +5,11 @@ const ads = require('../db/ads');
 const areas = require('../config/areas');
 const { CATEGORIES, getCategory, categoryName } = require('../config/categories');
 const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
-const { listingUrl, absolute } = require('../utils/urls');
-const { breadcrumbJsonLd, placeJsonLd } = require('../utils/jsonld');
+const { listingUrl, absolute, adUrl } = require('../utils/urls');
+const { breadcrumbJsonLd, placeJsonLd, itemListJsonLd } = require('../utils/jsonld');
 const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
+const areaSeo = require('../utils/areaSeo');
 const { t } = require('../config/i18n');
 
 const PER_PAGE = 24;
@@ -259,10 +260,40 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
+  // Area hub: a plain city page (never a category or search page) that has
+  // real content dropped by the server team. Sections render only when the
+  // data exists (see the areaHub partial); nothing is ever placeholder text.
+  // loadArea also enforces the AREA_PAGES_ENABLED rollout allow-list, so a
+  // disabled country/state simply renders the plain classifieds page.
+  let areaHub = !isSearch && loc.city && !loc.category
+    ? areas.loadArea(loc.country, loc.state, loc.city)
+    : null;
+  if (areaHub) {
+    // Link a nearby area only when it actually has a page (a seeded city or an
+    // area file), so we never render a link that 404s. The current area is
+    // never listed as one of its own neighbours.
+    areaHub = {
+      ...areaHub,
+      nearby: areaHub.nearby
+        .filter((n) => n.slug !== areaHub.slug)
+        .map((n) => ({
+          name: n.name,
+          km: n.km,
+          href: getCity(loc.country, loc.state, n.slug) || areas.loadArea(loc.country, loc.state, n.slug)
+            ? listingUrl({ country: loc.country, state: loc.state, city: n.slug })
+            : null,
+        })),
+    };
+  }
+
+  // Country/state hub index (states list, or towns A-Z with search).
+  const hub = !isSearch ? buildHub(loc, req.query) : null;
+
   // --- Titles, meta, canonical, robots, breadcrumbs ---
   const placeLabel = loc.cityName || loc.stateName || loc.countryName;
   const catLabel = loc.category ? categoryName(loc.category) : t('listing.allCategories');
   const pageLabel = page > 1 ? t('listing.pageSuffix', { page }) : '';
+  const siteName = config.site.name;
 
   let title;
   let metaDescription;
@@ -275,7 +306,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       ? t('listing.searchResultsFor', { query: filters.q }) + pageLabel
       : t('listing.searchIn', { place: placeLabel }) + pageLabel;
     metaDescription = t('listing.metaSearch', {
-      siteName: config.site.name,
+      siteName,
       queryClause: filters.q ? ` for "${filters.q}"` : '',
       place: placeLabel,
     });
@@ -284,12 +315,28 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     robots = 'noindex,follow';
     crumbs = [{ name: t('breadcrumb.home'), url: '/' }, { name: t('nav.search'), url: '/search' }];
   } else {
-    title = loc.category
-      ? t('listing.titleCategory', { category: catLabel, place: placeLabel }) + pageLabel
-      : t('listing.titleAll', { place: placeLabel, category: catLabel }) + pageLabel;
-    metaDescription = loc.category
-      ? t('listing.metaCategory', { count: total, category: catLabel.toLowerCase(), place: placeLabel, siteName: config.site.name })
-      : t('listing.metaAll', { count: total, place: placeLabel, siteName: config.site.name });
+    // Sharper, real-data titles and descriptions (see utils/areaSeo.js). A zero
+    // ad count is never written, and a title stays short and unique.
+    if (loc.category) {
+      title = areaSeo.categoryTitle({ category: catLabel, town: loc.cityName, state: loc.stateName, country: loc.countryName, siteName }) + pageLabel;
+      metaDescription = areaSeo.categoryDescription({ category: catLabel, town: loc.cityName, state: loc.stateName, country: loc.countryName, adCount: total, siteName });
+    } else if (loc.city) {
+      title = areaSeo.areaTitle({ town: loc.cityName, state: loc.stateName, siteName }) + pageLabel;
+      metaDescription = areaSeo.areaDescription({
+        town: loc.cityName,
+        state: loc.stateName,
+        adCount: total,
+        // The summary is already guarded (a wrong-country one is dropped by the
+        // loader), so a description can only ever quote the local article.
+        summary: areaHub && areaHub.wiki ? areaHub.wiki.extract : null,
+      });
+    } else {
+      title = areaSeo.hubTitle({ place: loc.stateName || loc.countryName, siteName }) + pageLabel;
+      metaDescription = areaSeo.hubDescription({
+        place: loc.stateName || loc.countryName,
+        townCount: hub ? (hub.kind === 'towns' ? hub.total : hub.states.length) : 0,
+      });
+    }
     canonical = absolute(listingUrl(loc));
     const hasFilterQuery = Boolean(
       filters.q ||
@@ -309,51 +356,41 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     if (loc.category) crumbs.push({ name: catLabel, url: listingUrl(loc) });
   }
 
-  // Area hub: a plain city page (never a category or search page) that has
-  // real content dropped by the server team. Sections render only when the
-  // data exists (see the areaHub partial); nothing is ever placeholder text.
-  // loadArea also enforces the AREA_PAGES_ENABLED rollout allow-list, so a
-  // disabled country/state simply renders the plain classifieds page.
-  let areaHub = !isSearch && loc.city && !loc.category
-    ? areas.loadArea(loc.country, loc.state, loc.city)
-    : null;
+  // Area pages sit behind a kill-switch. They are noindex unless indexing is
+  // enabled AND the page is rich (see config/areas.isRich); the sitemap omits
+  // them on the same terms. A page that lost its summary to the matching guard
+  // is simply not rich, so it stays noindex and out of the sitemap.
   if (areaHub) {
-    // Area pages sit behind a kill-switch. They are noindex unless indexing is
-    // enabled AND the page is rich (see config/areas.isRich); the sitemap omits
-    // them on the same terms.
     robots = config.areaPages.indexing && areas.isRich(areaHub, total)
       ? 'index,follow'
       : 'noindex,follow';
-    // Link a nearby area only when it actually has a page (a seeded city or an
-    // area file), so we never render a link that 404s.
-    areaHub = {
-      ...areaHub,
-      nearby: areaHub.nearby.map((n) => ({
-        name: n.name,
-        km: n.km,
-        href: getCity(loc.country, loc.state, n.slug) || areas.loadArea(loc.country, loc.state, n.slug)
-          ? listingUrl({ country: loc.country, state: loc.state, city: n.slug })
-          : null,
-      })),
-    };
   }
 
-  // Sibling navigation.
+  // Sibling navigation. The current town is never repeated as one of its own.
   const categoryCounts = ads.categoryCounts({ country: loc.country, state: loc.state, city: loc.city });
   const countryObj = getCountry(loc.country);
   const siblingCities = loc.state
-    ? countryObj.regions[loc.state].cities.map((name) => ({ slug: slugify(name), name }))
+    ? countryObj.regions[loc.state].cities
+        .map((name) => ({ slug: slugify(name), name }))
+        .filter((c) => c.slug !== loc.city)
     : [];
 
-  // Country/state hub index (states list, or towns A-Z with search).
-  const hub = !isSearch ? buildHub(loc, req.query) : null;
-
-  // BreadcrumbList always; a Place block on a town page (Country > State > Town).
+  // BreadcrumbList always; a Place block on a town page (Country > State > Town)
+  // plus an ItemList only when the page actually shows real ads.
   const jsonLd = [breadcrumbJsonLd(crumbs)];
   if (areaHub) {
     const place = placeJsonLd(areaHub, { stateName: loc.stateName, countryName: loc.countryName });
     if (place) jsonLd.push(place);
+    const list = itemListJsonLd(
+      rows.map((ad) => ({ name: ad.title, url: absolute(adUrl(ad)) })),
+      { name: t('area.classifiedsTitle', { area: areaHub.name }) }
+    );
+    if (list) jsonLd.push(list);
   }
+
+  // Sharing image: the area's own verified Wikimedia photo when it has one,
+  // otherwise the site-wide brand card (set by the locals middleware).
+  const ogImage = (areaHub && areaHub.photo && areaHub.photo.url) || res.locals.ogImage;
 
   res.render('pages/listing', {
     title,
@@ -361,6 +398,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     canonical,
     robots,
     jsonLd,
+    ogImage,
     loc,
     crumbs,
     areaHub,

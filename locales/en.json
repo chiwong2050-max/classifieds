@@ -138,6 +138,7 @@
     "statesIntro": "Choose a state or region to see its towns and suburbs.",
     "townsTitle": "Towns and suburbs",
     "searchPlaceholder": "Search a town or postcode",
+    "searchExample": "e.g. a town or postcode",
     "searchButton": "Search",
     "allLetters": "All",
     "noMatches": "No towns match \u201c{q}\u201d here yet.",

@@ -26,6 +26,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const areaWiki = require('../../src/utils/areaWiki');
+
 const SEGMENT = /^[a-z0-9-]+$/;
 
 /** Convert a display name to a URL-safe slug (matches src/config/locations.js). */
@@ -291,7 +293,7 @@ function normaliseBusinesses(list) {
 /**
  * Build one area object in the exact schema `src/config/areas.js` expects.
  * @param {object} entry  row from areas.csv (name, state, country, lga, county, slug)
- * @param {object} ctx    { wiki, coords, places, businesses, nearby, bySlug, autoNearby, nearbyOpts }
+ * @param {object} ctx    { wiki, coords, meta, places, businesses, nearby, bySlug, autoNearby, nearbyOpts }
  */
 function buildArea(entry, ctx) {
   const country = String(entry.country).toLowerCase();
@@ -300,6 +302,29 @@ function buildArea(entry, ctx) {
   if (!SEGMENT.test(country) || !SEGMENT.test(state) || !SEGMENT.test(slug)) {
     throw new Error(`Unsafe slug for "${entry.name}" (${country}/${state}/${slug})`);
   }
+
+  // Wikipedia guard: a summary and its photo are stored ONLY when the article
+  // really is about this place (see src/utils/areaWiki.js). A name collision
+  // (e.g. Hamilton, Victoria vs Hamilton, Georgia) is rejected, so no summary
+  // and no photo are written. Nothing is guessed.
+  const wikiSrc = ctx.wiki ? ctx.wiki[slug] : null;
+  const coord = ctx.coords ? ctx.coords.get(slug) : null;
+  const meta = (ctx.meta && ctx.meta[slug]) || {};
+  const accepted = Boolean(
+    wikiSrc &&
+      areaWiki.matchSummary(
+        { extract: wikiSrc.extract, title: wikiSrc.title, url: wikiUrl(wikiSrc.title, wikiSrc.url) },
+        {
+          country,
+          state,
+          areaLat: coord ? coord.lat : undefined,
+          areaLng: coord ? coord.lon : undefined,
+          wikiLat: wikiSrc.lat,
+          wikiLng: wikiSrc.lon,
+          geonamesWiki: meta.wikipedia,
+        }
+      ).ok
+  );
 
   // Nearby: a curated list wins; otherwise the nearest areas by unique coords.
   const curated = ctx.nearby ? ctx.nearby[slug] : null;
@@ -311,9 +336,9 @@ function buildArea(entry, ctx) {
     state,
     country,
     lga: entry.lga || null,
-    wiki: buildWiki(ctx.wiki[slug]),
-    photo: buildPhoto(ctx.wiki[slug]),
-    population: buildPopulation(ctx.wiki[slug]),
+    wiki: accepted ? buildWiki(wikiSrc) : null,
+    photo: accepted ? buildPhoto(wikiSrc) : null,
+    population: buildPopulation(wikiSrc),
     nearby: curated
       ? curatedNearby(slug, curated, ctx.bySlug, ctx.coords)
       : ctx.autoNearby.get(slug) || [],
@@ -322,6 +347,12 @@ function buildArea(entry, ctx) {
   };
   // The US has counties rather than LGAs; carry one when the source provides it.
   if (entry.county) area.county = entry.county;
+  // Real coordinates from the unique-coords table, so the page can carry
+  // GeoCoordinates structured data. Never guessed.
+  if (coord) {
+    area.lat = coord.lat;
+    area.lng = coord.lon;
+  }
   return area;
 }
 
@@ -377,6 +408,9 @@ function loadSources(dir, { maxKm, limit } = {}) {
   const places = readJson(path.join(dir, 'places.json')) || {};
   const businesses = readJson(path.join(dir, 'businesses.json')) || {};
   const nearby = readJson(path.join(dir, 'nearby.json')) || null;
+  // Provenance (GeoNames id, postcodes, the record's own Wikipedia link). Missing
+  // file -> {} so the Wikipedia guard simply has one less piece of evidence.
+  const meta = readJson(path.join(dir, 'meta.json')) || {};
   const coords = readUniqueCoords(path.join(dir, 'towns.tsv'));
   const entries = readPlaceList(path.join(dir, 'areas.csv')).map((entry) => ({
     ...entry,
@@ -384,5 +418,5 @@ function loadSources(dir, { maxKm, limit } = {}) {
   }));
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const auto = autoNearby(entries, coords, { maxKm, limit });
-  return { entries, wiki, places, businesses, nearby, coords, bySlug, autoNearby: auto };
+  return { entries, wiki, places, businesses, nearby, coords, meta, bySlug, autoNearby: auto };
 }

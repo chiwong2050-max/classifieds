@@ -1,5 +1,8 @@
 {
   "post": {
     "stateRegion": "State"
+  },
+  "hub": {
+    "searchExample": "e.g. Austin or 78701"
   }
 }

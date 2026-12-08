@@ -91,7 +91,7 @@ function makeWikiDb() {
   en.run(
     'newcastle',
     'Newcastle, New South Wales',
-    'Newcastle, also known as Greater Newcastle, is the second-most-populous metropolitan area of New South Wales and the hub of the Lower Hunter region.',
+    'Newcastle, also known as Greater Newcastle, is the second-most-populous metropolitan area of New South Wales, Australia, and the hub of the Lower Hunter region.',
     'https://en.wikipedia.org/wiki/Newcastle,_New_South_Wales'
   );
   en.run(

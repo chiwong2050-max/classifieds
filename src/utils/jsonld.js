@@ -146,7 +146,32 @@ function placeJsonLd(area, { stateName = null, countryName = null } = {}) {
   if (Number.isFinite(area.lat) && Number.isFinite(area.lng)) {
     block.geo = { '@type': 'GeoCoordinates', latitude: area.lat, longitude: area.lng };
   }
+  // sameAs: the Wikipedia article only when the summary passed the matching
+  // guard (the loader drops a summary that names another country, and its URL
+  // with it), so a wrong article can never be advertised here.
+  if (area.wiki && area.wiki.url) block.sameAs = area.wiki.url;
   if (area.lga || area.county) block.description = area.lga || area.county;
+  return toSafeJson(block);
+}
+
+/**
+ * ItemList schema for a page that lists real ads (e.g. the latest listings on
+ * an area page). Built only from real rows; returns null when there are none,
+ * so a page with no ads never claims a list.
+ */
+function itemListJsonLd(items, { name = null } = {}) {
+  if (!Array.isArray(items) || !items.length) return null;
+  const block = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: it.name,
+      url: it.url,
+    })),
+  };
+  if (name) block.name = name;
   return toSafeJson(block);
 }
 
@@ -158,4 +183,5 @@ module.exports = {
   adJsonLd,
   faqJsonLd,
   placeJsonLd,
+  itemListJsonLd,
 };

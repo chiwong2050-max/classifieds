@@ -47,6 +47,9 @@ function localsMiddleware(req, res, next) {
   res.locals.metaDescription = config.site.tagline;
   res.locals.canonical = urls.absolute(req.path);
   res.locals.robots = 'index,follow';
+  // Sharing image. The brand card is the site-wide default; an area page may
+  // override it with its own verified Wikimedia photo (see routes/listings.js).
+  res.locals.ogImage = urls.absolute('/img/og-listnear.png');
   res.locals.jsonLd = null;
   res.locals.bodyClass = '';
   res.locals.flash = null;

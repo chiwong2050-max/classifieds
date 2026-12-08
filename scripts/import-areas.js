@@ -50,6 +50,7 @@ const path = require('path');
 
 const lib = require('./areas/lib');
 const REGIONS = require('../src/config/regions');
+const { isValidPostcode } = require('../src/utils/postcode');
 
 const ROOT = path.resolve(__dirname, '..');
 const TAG = '[areas:import]';
@@ -165,6 +166,10 @@ function parseCities(text, {
 /**
  * Parse a GeoNames postal-code file. Columns are tab separated:
  * country, postal_code, place_name, admin1_name, admin1_code, ...
+ *
+ * A code is accepted only when it matches that country's own format (AU 4
+ * digits, US 5 digits, ...) AND the record's own country is this country
+ * (`c[0] === cc`). A US ZIP can therefore never be attached to an AU town.
  * @returns {Map<string, string>} `${stateSlug}|${normName}` => "postcode postcode"
  */
 function parsePostcodes(text, { country, admin1 = new Map() } = {}) {
@@ -179,6 +184,7 @@ function parsePostcodes(text, { country, admin1 = new Map() } = {}) {
     const name = (c[2] || '').trim();
     const code = (c[1] || '').trim();
     if (!name || !code) continue;
+    if (!isValidPostcode(cc, code)) continue; // wrong format for this country
     const st = resolveState(cc, c[4], admin1.get(`${cc}.${String(c[4]).toLowerCase()}`));
     if (!st) continue;
     const key = `${st}|${lib.slugify(name)}`;

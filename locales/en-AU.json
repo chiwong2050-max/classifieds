@@ -1,5 +1,8 @@
 {
   "post": {
     "stateRegion": "State / territory"
+  },
+  "hub": {
+    "searchExample": "e.g. Bendigo or 3550"
   }
 }

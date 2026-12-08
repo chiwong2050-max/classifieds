@@ -42,6 +42,8 @@ const path = require('path');
 const lib = require('./areas/lib');
 const network = require('./areas/network');
 const REGIONS = require('../src/config/regions');
+const areaWiki = require('../src/utils/areaWiki');
+const { isValidPostcode } = require('../src/utils/postcode');
 const { normalize, similarity } = require('../src/utils/fuzzy');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -121,15 +123,28 @@ function enrichArea(raw, { wiki = null, photo = null, population = null, nearby 
   return out;
 }
 
-/** Build the light per-state index the hub pages read. */
-function buildStateIndex(areas, meta = {}) {
+/**
+ * Build the light per-state index the hub pages read. A postcode is only kept
+ * when it matches the country's own format AND the record's own country matches
+ * the area's (never a US ZIP next to an Australian town).
+ */
+function buildStateIndex(areas, meta = {}, country = null) {
   return areas
-    .map((a) => ({
-      slug: a.slug,
-      name: a.name,
-      population: (a.population && a.population.value) || null,
-      postcode: (meta[a.slug] && meta[a.slug].postcodes && meta[a.slug].postcodes[0]) || null,
-    }))
+    .map((a) => {
+      const cc = String(a.country || country || '').toLowerCase();
+      const entry = meta[a.slug];
+      let postcode = (entry && entry.postcodes && entry.postcodes[0]) || null;
+      if (postcode) {
+        const entryCountry = String((entry && entry.country) || '').toLowerCase();
+        if ((entryCountry && entryCountry !== cc) || !isValidPostcode(cc, postcode)) postcode = null;
+      }
+      return {
+        slug: a.slug,
+        name: a.name,
+        population: (a.population && a.population.value) || null,
+        postcode,
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -257,9 +272,9 @@ function writeStateIndexes(outDir, cc, states, meta) {
       if (!f.endsWith('.json') || f === INDEX_FILE) continue;
       const raw = readJson(path.join(dir, f));
       if (!raw || !raw.name) continue;
-      entries.push({ slug: f.slice(0, -5), name: raw.name, population: raw.population || null });
+      entries.push({ slug: f.slice(0, -5), name: raw.name, population: raw.population || null, country: raw.country || cc });
     }
-    writeJsonAtomic(path.join(dir, INDEX_FILE), buildStateIndex(entries, meta));
+    writeJsonAtomic(path.join(dir, INDEX_FILE), buildStateIndex(entries, meta, cc));
   }
 }
 
@@ -321,17 +336,35 @@ async function main(argv = process.argv.slice(2)) {
           { cacheDir }
         );
         if (summary && summary.extract && summary.url) {
-          wiki = { extract: summary.extract, title: summary.title || null, url: summary.url, licence: 'CC BY-SA 4.0' };
-          const commons = deriveCommonsPhoto(summary);
-          if (commons && !photo) {
-            const info = await network.commonsImageInfo(commons.file, { cacheDir });
-            photo = {
-              file: commons.file,
-              url: commons.url,
-              author: (info && info.author) || null,
-              licence: (info && info.licence) || null,
-              commonsUrl: (info && info.commonsUrl) || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commons.file)}`,
-            };
+          // Acceptance gate: store a summary (and its photo) ONLY when the
+          // article really is about this place. A namesake in another country is
+          // rejected, so no summary and no photo are written (see
+          // src/utils/areaWiki.js). Nothing is guessed.
+          const verdict = areaWiki.matchSummary(
+            { extract: summary.extract, title: summary.title, url: summary.url },
+            {
+              country,
+              state: item.state,
+              areaLat: coords.lat,
+              areaLng: coords.lon,
+              geonamesWiki: md.wikipedia,
+            }
+          );
+          if (verdict.ok) {
+            wiki = { extract: summary.extract, title: summary.title || null, url: summary.url, licence: 'CC BY-SA 4.0' };
+            const commons = deriveCommonsPhoto(summary);
+            if (commons && !photo) {
+              const info = await network.commonsImageInfo(commons.file, { cacheDir });
+              photo = {
+                file: commons.file,
+                url: commons.url,
+                author: (info && info.author) || null,
+                licence: (info && info.licence) || null,
+                commonsUrl: (info && info.commonsUrl) || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commons.file)}`,
+              };
+            }
+          } else {
+            log(`wiki rejected for ${item.slug}: ${verdict.reason}`);
           }
         }
       } catch (err) {

@@ -21,6 +21,8 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('./index');
+const areaWiki = require('../utils/areaWiki');
+const { isValidPostcode } = require('../utils/postcode');
 
 const log = (...args) => console.warn('[areas]', ...args);
 
@@ -42,11 +44,16 @@ function num(value) {
 
 // --- Field normalisers (each returns null / [] when the data is unusable) ---
 
-function normWiki(raw) {
+function normWiki(raw, country) {
   if (!isObject(raw)) return null;
   const extract = str(raw.extract);
   const url = str(raw.url);
   if (!extract || !url) return null;
+  // Render-time guard: a stored summary that names a different country than the
+  // area is never shown (e.g. a US article left on an Australian page by an
+  // older build). The intro and its photo stay hidden and the area counts as
+  // having no summary, so the real-info rules (noindex, sitemap) already apply.
+  if (areaWiki.namesOtherCountry(extract, country)) return null;
   return {
     extract,
     title: str(raw.title) || null,
@@ -137,17 +144,23 @@ function normalize(country, state, slug, raw) {
   if (!isObject(raw)) return null;
   const name = str(raw.name);
   if (!name) return null;
+  // Values from the file win; otherwise infer from the path it was found at.
+  const cc = str(raw.country).toLowerCase() || country;
+  const wiki = normWiki(raw.wiki, cc);
   return {
     slug,
     name,
-    // Values from the file win; otherwise infer from the path it was found at.
     state: str(raw.state).toLowerCase() || state,
-    country: str(raw.country).toLowerCase() || country,
+    country: cc,
     // AU local government area; the US may instead carry an optional county.
     lga: str(raw.lga) || null,
     county: str(raw.county) || null,
-    wiki: normWiki(raw.wiki),
-    photo: normPhoto(raw.photo),
+    // Real coordinates, only when the file carries them (feed Place schema).
+    lat: num(raw.lat),
+    lng: num(raw.lng),
+    wiki,
+    // The photo came from the same article, so it is only kept with the intro.
+    photo: wiki ? normPhoto(raw.photo) : null,
     population: normPopulation(raw.population),
     nearby: normNearby(raw.nearby),
     places: normPlaces(raw.places),
@@ -257,12 +270,20 @@ function listAreas(country, state) {
 const INDEX_FILE = '_index.json';
 const indexCache = new Map();
 
-function normIndexEntry(raw) {
+function normIndexEntry(raw, country) {
   if (!isObject(raw)) return null;
   const name = str(raw.name);
   const slug = str(raw.slug);
   if (!name || !slug) return null;
-  return { slug, name, population: num(raw.population), postcode: str(raw.postcode) || null };
+  // Render-time postcode guard: a code that does not match the country's own
+  // format is dropped rather than shown (e.g. a US ZIP on an AU town).
+  const postcode = str(raw.postcode) || null;
+  return {
+    slug,
+    name,
+    population: num(raw.population),
+    postcode: postcode && isValidPostcode(country, postcode) ? postcode : null,
+  };
 }
 
 function stateIndex(country, state) {
@@ -282,7 +303,7 @@ function stateIndex(country, state) {
   let index = [];
   try {
     const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (Array.isArray(raw)) index = raw.map(normIndexEntry).filter(Boolean);
+    if (Array.isArray(raw)) index = raw.map((entry) => normIndexEntry(entry, cc)).filter(Boolean);
   } catch {
     index = [];
   }
