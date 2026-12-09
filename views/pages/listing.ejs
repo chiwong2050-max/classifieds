@@ -19,6 +19,8 @@
     <a class="btn btn-primary" href="/post/?country=<%= loc.country %>&state=<%= loc.state || '' %>&city=<%= loc.city || '' %>&category=<%= loc.category || '' %>"><%= hasArea ? t('area.postFreeAd', { area: areaHub.name }) : t('listing.postHere') %></a>
   </div>
 
+  <%- include('../partials/glance') %>
+
   <% if (typeof didYouMean !== 'undefined' && didYouMean) { %>
     <p class="did-you-mean"><%= t('listing.didYouMean') %> <a href="<%= didYouMean.href %>"><strong><%= didYouMean.place %></strong></a>.</p>
   <% } %>

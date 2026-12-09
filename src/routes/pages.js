@@ -5,6 +5,8 @@ const ads = require('../db/ads');
 const { LOCATIONS, locations } = require('../config/locations');
 const { websiteJsonLd, faqJsonLd } = require('../utils/jsonld');
 const { adUrl, imageUrl, absolute } = require('../utils/urls');
+const siteStats = require('../utils/siteStats');
+const { buildGlance } = require('../utils/glance');
 const { t } = require('../config/i18n');
 
 module.exports = function pageRoutes(app) {
@@ -19,6 +21,16 @@ module.exports = function pageRoutes(app) {
       ? Object.entries(current.regions).map(([slug, s]) => ({ slug, name: s.name }))
       : [];
 
+    // "At a glance": real counts only (see utils/glance.js), cached per market.
+    const stats = siteStats.locationStats({ country });
+    const glance = buildGlance({
+      place: config.site.countryName,
+      listings: stats.listings,
+      towns: stats.towns,
+      categories: stats.categories,
+      postHref: '/post/',
+    });
+
     res.render('pages/home', {
       title: `${config.site.name} - ${config.site.tagline}`,
       metaDescription: t('home.metaDescription', { tagline: config.site.tagline, countryName: config.site.countryName }),
@@ -28,6 +40,7 @@ module.exports = function pageRoutes(app) {
       recent,
       states,
       country,
+      glance,
     });
   });
 
@@ -99,8 +112,12 @@ module.exports = function pageRoutes(app) {
   });
 
   // --- llms.txt -------------------------------------------------------------
-  // A short, plain-text summary for AI crawlers. Public and always allowed.
+  // A short, plain-text summary for AI crawlers (public and always allowed).
+  // The host appends the "other apps by the same publisher" list, so this file
+  // only covers this market: a name, a one-line summary, a short paragraph and
+  // real key-page links.
   app.get('/llms.txt', (req, res) => {
+    const url = config.site.url;
     const lines = [
       `# ${config.site.name}`,
       '',
@@ -108,8 +125,13 @@ module.exports = function pageRoutes(app) {
       '',
       t('llms.body', { siteName: config.site.name }),
       '',
-      '- https://listnear.app - United States',
-      '- https://au.listnear.app - Australia',
+      '## Key pages',
+      '',
+      `- [Home](${url}/)`,
+      `- [Browse all categories and locations](${url}/browse/)`,
+      `- [Frequently asked questions](${url}/faq/)`,
+      `- [Post a free ad](${url}/post/)`,
+      `- [Safety tips](${url}/safety/)`,
       '',
       `${t('legal.contact.title')}: ${config.site.contactEmail}`,
       '',

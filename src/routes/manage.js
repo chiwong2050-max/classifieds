@@ -2,6 +2,7 @@
 
 const config = require('../config');
 const ads = require('../db/ads');
+const indexnow = require('../services/indexnow');
 const { adUrl, absolute } = require('../utils/urls');
 const { provideCsrf, requireCsrf } = require('../middleware/csrf');
 const { t } = require('../config/i18n');
@@ -51,6 +52,9 @@ module.exports = function manageRoutes(app) {
     // rather than showing a bare error.
     const renewed = ads.renewAd(req.params.token);
     if (!renewed) return res.redirect(`/manage/${req.params.token}`);
+    // Renewal republishes the ad (its content change date advances), so tell
+    // IndexNow - fire-and-forget, never blocking this request.
+    indexnow.submit(absolute(adUrl(renewed)));
     return res.redirect(`/manage/${req.params.token}?renewed=ok`);
   });
 };

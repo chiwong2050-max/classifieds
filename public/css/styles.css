@@ -424,6 +424,13 @@ legend { font-weight: 700; padding: 0 6px; }
 .area-list a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 .area-inline { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 
+/* "At a glance" answer block (home + hub pages). */
+.glance { border-left: 3px solid var(--brand, #0b6bcb); padding-left: var(--space-4); }
+.glance-facts { list-style: none; padding: 0; margin: var(--space-2) 0; display: grid; gap: 2px; }
+.glance-q-title { margin: var(--space-4) 0 var(--space-2); }
+.glance-questions { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.glance-questions a { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* --- Breakpoints ---------------------------------------------------------- */
 @media (min-width: 640px) {
   h1 { font-size: 1.9rem; }

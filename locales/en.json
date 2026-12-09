@@ -148,6 +148,29 @@
       "other": "{count} towns"
     }
   },
+  "glance": {
+    "title": "At a glance",
+    "questionsTitle": "Common questions",
+    "listings": {
+      "one": "{count} listing in {place}",
+      "other": "{count} listings in {place}"
+    },
+    "inCategory": {
+      "one": "{count} in {category}",
+      "other": "{count} in {category}"
+    },
+    "towns": {
+      "one": "Listings in {count} town or city",
+      "other": "Listings in {count} towns and cities"
+    },
+    "categories": {
+      "one": "{count} category with listings",
+      "other": "{count} categories with listings"
+    },
+    "qPost": "How do I post a free ad in {place}?",
+    "qReview": "How are ads reviewed on {siteName}?",
+    "qSafe": "How do I stay safe when buying or selling?"
+  },
   "listing": {
     "allCategories": "All categories",
     "inPlace": "in {place}",

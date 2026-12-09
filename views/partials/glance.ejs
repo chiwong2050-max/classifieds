@@ -1,0 +1,23 @@
+<%#
+  "At a glance" - a short, true answer block for hub pages (home and each
+  category/area hub). `glance` is built by utils/glance.js from counts that are
+  really in the database, so every fact shown here is true for this page. The
+  block only renders when there is at least one real fact; nothing placeholder
+  is ever written.
+%>
+<% if (typeof glance !== 'undefined' && glance && glance.facts.length) { %>
+  <section class="section glance" aria-labelledby="glance-h">
+    <h2 id="glance-h" class="small muted"><%= t('glance.title') %></h2>
+    <ul class="glance-facts">
+      <% glance.facts.forEach(function (fact) { %><li><%= fact %></li><% }); %>
+    </ul>
+    <% if (glance.questions.length) { %>
+      <h3 class="small muted glance-q-title"><%= t('glance.questionsTitle') %></h3>
+      <ul class="glance-questions">
+        <% glance.questions.forEach(function (q) { %>
+          <li><a href="<%= q.href %>"><%= q.q %></a></li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+<% } %>

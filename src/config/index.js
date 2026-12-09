@@ -198,6 +198,16 @@ const config = {
     },
   },
 
+  // IndexNow. The key is a live getter (read every access) so a test can set
+  // it at runtime; in production it is fixed by the environment. When empty,
+  // IndexNow stays off and nothing is ever sent. The key file
+  // (https://<site>/<key>.txt) is served by the host, not created here.
+  indexnow: {
+    get key() {
+      return process.env.INDEXNOW_KEY || '';
+    },
+  },
+
   // Cloudflare Turnstile. Both keys are live getters (read every access) so a
   // test can flip the switch at runtime; in production they are fixed by the
   // environment. When either key is empty the verification is a no-op.

@@ -37,6 +37,35 @@ function areaLastmod(area) {
   return stamp ? String(stamp).slice(0, 10) : null;
 }
 
+/** Keep the newest (max) date seen for a key. Never invents a date. */
+function bumpMax(map, key, value) {
+  if (!map.has(key)) {
+    map.set(key, value || null);
+    return;
+  }
+  const prev = map.get(key);
+  if (value && (!prev || value > prev)) map.set(key, value);
+}
+
+/**
+ * Split the live ad-detail URLs into child sitemaps, each capped at
+ * SITEMAP_URL_LIMIT, so no single file can ever approach the 50,000-URL limit.
+ * The per-file lastmod is the newest real change inside that chunk.
+ * @returns {Array<{name:string, loc:string, lastmod:string|null, ads:object[]}>}
+ */
+function adChildSitemaps() {
+  const list = ads.allActiveForSitemap();
+  const out = [];
+  for (let i = 0; i < list.length; i += SITEMAP_URL_LIMIT) {
+    const chunk = list.slice(i, i + SITEMAP_URL_LIMIT);
+    const n = i / SITEMAP_URL_LIMIT + 1;
+    const name = n === 1 ? 'sitemap-ads.xml' : `sitemap-ads-${n}.xml`;
+    const lastmod = chunk.map((ad) => toLastmod(ad.updated_at || ad.published_at)).filter(Boolean).sort().pop() || null;
+    out.push({ name, loc: `${config.site.url}/${name}`, lastmod, ads: chunk });
+  }
+  return out;
+}
+
 /**
  * Build the per-state area child sitemaps for one country. Only rich, enabled
  * areas are included (the same terms as `/sitemap.xml`), and a state with more
@@ -104,6 +133,11 @@ module.exports = function seoRoutes(app) {
   });
 
   // --- sitemap.xml ---------------------------------------------------------
+  // The core pages: home, browse, the static pages, the machine-readable
+  // summary, and every indexable location/category/area hub. Live ad-detail
+  // URLs live in their own capped child sitemaps (see adChildSitemaps) so this
+  // file never grows past the URL limit. Every entry carries the real
+  // last-changed date we know for it - never a blanket "today".
   app.get('/sitemap.xml', (req, res) => {
     const urls = [];
 
@@ -116,20 +150,27 @@ module.exports = function seoRoutes(app) {
     // Machine-readable summary for AI crawlers (plain text, public).
     urls.push({ loc: `${config.site.url}/llms.txt`, changefreq: 'monthly', priority: '0.2' });
 
-    // Location + category pages that currently have active ads.
+    // Location + category pages that currently have active ads. The lastmod is
+    // the newest real change among the ads on that page (MAX(updated_at,
+    // published_at)), so a page's lastmod tracks its actual content.
     const seen = new Set();
+    const locLast = new Map();
+    const catLast = new Map();
     for (const row of ads.distinctActiveCategoryLocations()) {
       const base = `/${row.country}/${row.state}/${row.city}/`;
-      const loc = `${config.site.url}${base}`;
-      if (!seen.has(loc)) {
-        seen.add(loc);
-        urls.push({ loc, changefreq: 'daily', priority: '0.7' });
-      }
-      const catLoc = `${config.site.url}${base}${row.category}/`;
-      if (!seen.has(catLoc)) {
-        seen.add(catLoc);
-        urls.push({ loc: catLoc, changefreq: 'daily', priority: '0.6' });
-      }
+      const last = toLastmod(row.lastmod);
+      bumpMax(locLast, `${config.site.url}${base}`, last);
+      bumpMax(catLast, `${config.site.url}${base}${row.category}/`, last);
+    }
+    for (const [loc, lastmod] of locLast) {
+      if (seen.has(loc)) continue;
+      seen.add(loc);
+      urls.push({ loc, lastmod, changefreq: 'daily', priority: '0.7' });
+    }
+    for (const [catLoc, lastmod] of catLast) {
+      if (seen.has(catLoc)) continue;
+      seen.add(catLoc);
+      urls.push({ loc: catLoc, lastmod, changefreq: 'daily', priority: '0.6' });
     }
 
     // Area pages. Listed only when the indexing kill-switch is on AND the page
@@ -143,37 +184,23 @@ module.exports = function seoRoutes(app) {
         const loc = `${config.site.url}/${area.country}/${area.state}/${area.slug}/`;
         if (seen.has(loc)) continue;
         seen.add(loc);
-        urls.push({ loc, changefreq: 'weekly', priority: '0.6' });
+        urls.push({ loc, lastmod: areaLastmod(area), changefreq: 'weekly', priority: '0.6' });
       }
     }
 
-    // Live ad detail pages.
-    for (const ad of ads.allActiveForSitemap()) {
-      urls.push({
-        loc: `${config.site.url}${adUrl(ad)}`,
-        lastmod: toLastmod(ad.updated_at || ad.published_at),
-        changefreq: 'weekly',
-        priority: '0.6',
-      });
-    }
-
-    const xml = [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...urls.map(urlEntry),
-      '</urlset>',
-      '',
-    ].join('\n');
-
-    res.type('application/xml').send(xml);
+    res.type('application/xml').send(urlsetXml(urls));
   });
 
   // --- sitemap-index.xml ---------------------------------------------------
-  // The index robots.txt points at. It references the core sitemap plus one
-  // child sitemap per state (only while area indexing is enabled and a state
-  // has indexable areas), so each country/state file stays under the URL cap.
+  // The index robots.txt points at. It references the core sitemap, the capped
+  // ad-detail sitemaps, and one child sitemap per state (only while area
+  // indexing is enabled and a state has indexable areas), so each file stays
+  // well under the URL cap.
   app.get('/sitemap-index.xml', (req, res) => {
     const entries = [{ loc: `${config.site.url}/sitemap.xml` }];
+    for (const child of adChildSitemaps()) {
+      entries.push({ loc: child.loc, lastmod: child.lastmod });
+    }
     for (const child of areaChildSitemaps(config.site.country)) {
       entries.push({ loc: child.loc, lastmod: child.lastmod });
     }
@@ -185,6 +212,22 @@ module.exports = function seoRoutes(app) {
       '',
     ].join('\n');
     res.type('application/xml').send(xml);
+  });
+
+  // --- capped ad-detail child sitemaps -------------------------------------
+  // /sitemap-ads.xml (and -2, -3, ... when the ad count exceeds the cap).
+  app.get(/^\/sitemap-ads(?:-(\d+))?\.xml$/, (req, res, next) => {
+    const n = req.params[0] ? parseInt(req.params[0], 10) : 1;
+    const name = n === 1 ? 'sitemap-ads.xml' : `sitemap-ads-${n}.xml`;
+    const child = adChildSitemaps().find((c) => c.name === name);
+    if (!child) return next();
+    const urls = child.ads.map((ad) => ({
+      loc: `${config.site.url}${adUrl(ad)}`,
+      lastmod: toLastmod(ad.updated_at || ad.published_at),
+      changefreq: 'weekly',
+      priority: '0.6',
+    }));
+    res.type('application/xml').send(urlsetXml(urls));
   });
 
   // --- per state area sitemap ----------------------------------------------

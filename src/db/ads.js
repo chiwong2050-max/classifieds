@@ -527,10 +527,33 @@ function distinctActiveLocations() {
 
 function distinctActiveCategoryLocations() {
   return db.prepare(`
-    SELECT country, state, city, category, COUNT(*) AS n
+    SELECT country, state, city, category, COUNT(*) AS n,
+           MAX(COALESCE(updated_at, published_at)) AS lastmod
     FROM ads WHERE status = 'active'
     GROUP BY country, state, city, category
   `).all();
+}
+
+/**
+ * Real aggregate counts for a place (active ads only). Used by the "At a
+ * glance" blocks, which show facts that are really in the database. Never
+ * fabricates: an empty place simply returns zeroes. Cached by the caller
+ * (see utils/siteStats.js) so a hub render never runs it on every request.
+ * @returns {{ listings: number, categories: number, towns: number }}
+ */
+function locationStats({ country, state, city } = {}) {
+  const params = { status: 'active' };
+  const clauses = ['status = @status'];
+  if (country) { clauses.push('country = @country'); params.country = country; }
+  if (state) { clauses.push('state = @state'); params.state = state; }
+  if (city) { clauses.push('city = @city'); params.city = city; }
+  const row = db.prepare(`
+    SELECT COUNT(*) AS listings,
+           COUNT(DISTINCT category) AS categories,
+           COUNT(DISTINCT state || '/' || city) AS towns
+    FROM ads WHERE ${clauses.join(' AND ')}
+  `).get(params);
+  return { listings: row.listings, categories: row.categories, towns: row.towns };
 }
 
 module.exports = {
@@ -566,4 +589,5 @@ module.exports = {
   allActiveForSitemap,
   distinctActiveLocations,
   distinctActiveCategoryLocations,
+  locationStats,
 };

@@ -10,7 +10,9 @@ const { breadcrumbJsonLd, placeJsonLd, itemListJsonLd } = require('../utils/json
 const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const areaSeo = require('../utils/areaSeo');
-const { t } = require('../config/i18n');
+const siteStats = require('../utils/siteStats');
+const { buildGlance } = require('../utils/glance');
+const { t, tp } = require('../config/i18n');
 
 const PER_PAGE = 24;
 const SORTS = ['recent', 'price-asc', 'price-desc'];
@@ -375,6 +377,24 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
         .filter((c) => c.slug !== loc.city)
     : [];
 
+  // "At a glance" (indexable hub pages only): a few short, true facts plus
+  // three related-question links. Counts come from this page's own ads and a
+  // cached aggregate; nothing is invented, and a zero count is simply omitted.
+  let glance = null;
+  if (!isSearch) {
+    const place = loc.cityName || loc.stateName || loc.countryName;
+    const stats = siteStats.locationStats({ country: loc.country, state: loc.state, city: loc.city });
+    glance = buildGlance({
+      place,
+      listings: stats.listings,
+      towns: loc.city ? 0 : stats.towns,
+      categories: loc.city && !loc.category ? stats.categories : 0,
+      inCategory: loc.category ? total : 0,
+      category: loc.category ? catLabel : null,
+      postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}&category=${loc.category || ''}`,
+    });
+  }
+
   // BreadcrumbList always; a Place block on a town page (Country > State > Town)
   // plus an ItemList only when the page actually shows real ads.
   const jsonLd = [breadcrumbJsonLd(crumbs)];
@@ -414,6 +434,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     siblingCities,
     isSearch,
     didYouMean,
+    glance,
   });
 }
 

@@ -3,6 +3,7 @@
 const config = require('../config');
 const ads = require('../db/ads');
 const mailer = require('../services/mailer');
+const indexnow = require('../services/indexnow');
 const { requireAdmin, checkPassword, adminConfigured } = require('../middleware/adminAuth');
 const { adminLoginLimiter } = require('../middleware/rateLimit');
 const { provideCsrf, requireCsrf } = require('../middleware/csrf');
@@ -95,6 +96,9 @@ module.exports = function adminRoutes(app) {
       const ad = ads.getById(parseInt(req.params.id, 10));
       if (!ad) return res.status(404).end();
       ads.approveAd(ad.id);
+      // The ad just became indexable: tell IndexNow (fire-and-forget; the
+      // service never blocks or fails this request).
+      indexnow.submit(absolute(adUrl(ad)));
       await mailer.sendAdApproved({
         to: ad.contact_email,
         adTitle: ad.title,
