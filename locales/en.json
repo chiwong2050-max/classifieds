@@ -39,6 +39,7 @@
     "contact": "Contact",
     "marketSwitcher": "Switch market",
     "otherApps": "Our other free apps",
+    "otherAppsIntro": "Free apps from our family - now used in several countries, not only Australia.",
     "rights": "© {year} {siteName}. All rights reserved.",
     "familySafe": "Made for local communities. No personals, no adult content.",
     "faq": "FAQ",
@@ -48,7 +49,12 @@
     "dealpass": { "name": "DealPass", "desc": "Local deals near you" },
     "beatavo": { "name": "Beatavo", "desc": "Dance videos for kids" },
     "localusa": { "name": "LocalUSA", "desc": "US business directory" },
-    "australiaweb": { "name": "Australia Web", "desc": "Australian business directory" }
+    "australiaweb": { "name": "Australia Web", "desc": "Australian business directory" },
+    "kindnessnearme": { "name": "KindnessNearMe", "desc": "Kindness and community giving" },
+    "aimartly": { "name": "AiMartly", "desc": "AI tools marketplace" },
+    "lootvio": { "name": "Lootvio", "desc": "Deals and rewards" },
+    "kumbivo": { "name": "Kumbivo", "desc": "Community marketplace" },
+    "groopza": { "name": "Groopza", "desc": "Group deals and meetups" }
   },
   "areaInfo": {
     "title": "At a glance",
