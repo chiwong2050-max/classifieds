@@ -180,11 +180,12 @@ module.exports = function seoRoutes(app) {
   });
 
   // --- sitemap.xml ---------------------------------------------------------
-  // The core pages: home, browse, the static pages, the machine-readable
-  // summary, and every indexable location/category/area hub. Live ad-detail
-  // URLs live in their own capped child sitemaps (see adChildSitemaps) so this
-  // file never grows past the URL limit. Every entry carries the real
-  // last-changed date we know for it - never a blanket "today".
+  // The country-level core: home, browse, the static pages, the machine-readable
+  // summary and each location/category hub that currently has active ads. Live
+  // ad-detail URLs live in their own capped child sitemaps and every indexable
+  // area lives in its own per-state child sitemap (both referenced by
+  // /sitemap-index.xml), so no file here can grow past the URL limit. Every
+  // entry carries the real last-changed date we know for it - never "today".
   app.get('/sitemap.xml', (req, res) => {
     const urls = [];
 
@@ -218,21 +219,6 @@ module.exports = function seoRoutes(app) {
       if (seen.has(catLoc)) continue;
       seen.add(catLoc);
       urls.push({ loc: catLoc, lastmod, changefreq: 'daily', priority: '0.6' });
-    }
-
-    // Area pages. Listed only when the indexing kill-switch is on AND the area
-    // passes THE indexability rule (config/areas.isIndexable, measured by
-    // utils/areaIndex). `listAreas` also honours the AREA_PAGES_ENABLED rollout
-    // allow-list, so a disabled country/state can never be listed here.
-    if (config.areaPages.indexing) {
-      const ctx = areaIndex.buildContext(config.site.country);
-      for (const area of areas.listAreas(config.site.country)) {
-        if (!areaIndex.indexable(area, ctx)) continue;
-        const loc = `${config.site.url}/${area.country}/${area.state}/${area.slug}/`;
-        if (seen.has(loc)) continue;
-        seen.add(loc);
-        urls.push({ loc, lastmod: areaLastmod(area), changefreq: 'weekly', priority: '0.6' });
-      }
     }
 
     res.type('application/xml').send(urlsetXml(urls));

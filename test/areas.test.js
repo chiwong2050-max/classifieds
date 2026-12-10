@@ -249,9 +249,12 @@ test('area pages', async (t) => {
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
         assert.equal(config.areaPages.indexing, true);
-        const { html } = await get('/sitemap.xml');
+        // Area pages live in the capped per-state child sitemaps.
+        const { html } = await get('/sitemap-au-vic.xml');
         assert.match(html, /\/au\/vic\/bendigo\//);
         assert.doesNotMatch(html, /\/au\/vic\/smalltown\//);
+        // The core sitemap never carries area pages (the cap is the child's job).
+        assert.doesNotMatch((await get('/sitemap.xml')).html, /\/au\/vic\/bendigo\//);
 
         // An indexable area page becomes indexable; a name-only one stays noindex.
         const rich = await get('/au/vic/bendigo/');
@@ -263,23 +266,25 @@ test('area pages', async (t) => {
     await t.test('sitemap listing needs indexing AND rollout AND indexability', async () => {
       delete process.env.AREA_PAGES_ENABLED;
       assert.equal(config.areaPages.indexing, false);
-      // Indexing off: nothing listed even though rollout is open.
-      assert.doesNotMatch((await get('/sitemap.xml')).html, /\/au\/vic\/bendigo\//);
+      // Indexing off: the child sitemap is not served at all.
+      assert.equal((await get('/sitemap-au-vic.xml')).status, 404);
 
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
-        // Rollout narrowed to au:vic -> the NSW rich page must not be listed.
+        // Rollout narrowed to au:vic -> the NSW rich page has no child sitemap.
         process.env.AREA_PAGES_ENABLED = 'au:vic';
-        const restricted = await get('/sitemap.xml');
+        const restricted = await get('/sitemap-au-vic.xml');
+        assert.equal(restricted.status, 200);
         assert.match(restricted.html, /\/au\/vic\/bendigo\//);
-        assert.doesNotMatch(restricted.html, /\/au\/nsw\/newcastle\//);
+        assert.equal((await get('/sitemap-au-nsw.xml')).status, 404);
 
         // Rollout opened to the whole country -> the NSW rich page appears.
         process.env.AREA_PAGES_ENABLED = 'au';
-        const opened = await get('/sitemap.xml');
+        const opened = await get('/sitemap-au-nsw.xml');
+        assert.equal(opened.status, 200);
         assert.match(opened.html, /\/au\/nsw\/newcastle\//);
-        // The AU market's sitemap never lists another country's areas.
-        assert.doesNotMatch(opened.html, /\/us\/ca\//);
+        // Another country's child sitemap is never served by this market.
+        assert.equal((await get('/sitemap-us-ca.xml')).status, 404);
       } finally {
         delete process.env.AREA_PAGES_INDEXING;
         delete process.env.AREA_PAGES_ENABLED;

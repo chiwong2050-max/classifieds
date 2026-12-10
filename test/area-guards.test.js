@@ -337,7 +337,8 @@ test('area guards', async (t) => {
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
         assert.equal(config.areaPages.indexing, true);
-        const { html } = await get('/sitemap.xml');
+        // Area pages live in the capped per-state child sitemap.
+        const { html } = await get('/sitemap-au-vic.xml');
         assert.match(html, /\/au\/vic\/bendigo\//, 'the rich page is listed');
         assert.doesNotMatch(html, /\/au\/vic\/hamilton\//, 'the thin page is not listed');
       } finally {
