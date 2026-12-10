@@ -156,6 +156,11 @@ function buildFilterSql(filters, params, { useFts, ftsPhrase }) {
 
 const SORTS = {
   recent: 'a.published_at DESC, a.id DESC',
+  newest: 'a.published_at DESC, a.id DESC',
+  // Ads carry no coordinates, so within an already-local page "nearest" is the
+  // newest of the local ads. Kept as its own key so the UI can offer the label.
+  nearest: 'a.published_at DESC, a.id DESC',
+  'a-z': 'a.title COLLATE NOCASE ASC, a.id DESC',
   'price-asc': "CASE WHEN a.price_type='free' THEN 0 ELSE COALESCE(a.price_cents, 999999999) END ASC, a.id DESC",
   'price-desc': "CASE WHEN a.price_type='free' THEN 0 ELSE COALESCE(a.price_cents, -1) END DESC, a.id DESC",
 };

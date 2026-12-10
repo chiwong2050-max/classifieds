@@ -326,13 +326,64 @@ function sectionCount(area) {
 /**
  * Richness gate. A page counts as rich when it has a Wikipedia extract plus at
  * least two other real sections, or when it already has at least one real post.
- * Only rich pages are ever indexable / listed in the sitemap.
  */
 function isRich(area, postCount = 0) {
   if (!area) return false;
   if (Number(postCount) > 0) return true;
   const hasWikiIntro = Boolean(area.wiki && area.wiki.extract);
   return hasWikiIntro && sectionCount(area) >= 2;
+}
+
+/** A real, verified Wikipedia summary (the wrong-country guard already ran). */
+function hasSummary(area) {
+  return Boolean(area && area.wiki && area.wiki.extract);
+}
+
+/**
+ * Count the nearby towns that carry real distance + population + postcode facts
+ * by joining the area's own `nearby` list with the light per-state index. Pure
+ * (no I/O), so the page, the sitemap and the tests all get the same number.
+ * The current area is never counted as its own neighbour.
+ */
+function richNearbyTownCount(area, indexEntries = []) {
+  if (!area || !Array.isArray(area.nearby)) return 0;
+  const facts = new Map();
+  for (const entry of indexEntries || []) {
+    if (entry && entry.slug) facts.set(entry.slug, entry);
+  }
+  let count = 0;
+  for (const near of area.nearby) {
+    if (!near || near.slug === area.slug) continue;
+    if (!Number.isFinite(near.km)) continue; // needs a real distance
+    const fact = facts.get(near.slug);
+    if (!fact) continue;
+    if (!Number.isFinite(fact.population) || fact.population <= 0) continue;
+    if (!fact.postcode) continue;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * THE indexability rule (JOB 2) - one function used by the area page, the
+ * category page, the sitemap and the tests, so the decision can never drift.
+ *
+ * A page is indexable only when it has a real Wikipedia summary AND at least
+ * one of:
+ *   - a real live ad within 15 km            (facts.liveAds >= 1),
+ *   - at least 3 real directory businesses   (facts.businesses >= 3),
+ *   - at least 6 nearby towns with distance plus population and postcode facts
+ *                                            (facts.richNearbyTowns >= 6).
+ *
+ * `facts` are measured counts, never guessed. Everything else is noindex and
+ * stays out of the sitemap (the page itself is never deleted).
+ */
+function isIndexable(area, facts = {}) {
+  if (!hasSummary(area)) return false;
+  const liveAds = Number(facts.liveAds) || 0;
+  const businesses = Number(facts.businesses) || 0;
+  const richNearbyTowns = Number(facts.richNearbyTowns) || 0;
+  return liveAds >= 1 || businesses >= 3 || richNearbyTowns >= 6;
 }
 
 module.exports = {
@@ -342,6 +393,9 @@ module.exports = {
   stateIndex,
   sectionCount,
   isRich,
+  hasSummary,
+  richNearbyTownCount,
+  isIndexable,
   INDEX_FILE,
   // Exposed for tests.
   normalize,

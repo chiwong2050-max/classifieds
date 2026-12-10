@@ -64,8 +64,24 @@ function areaTitle({ town, state, siteName }) {
   return composeTitle('Free local ads in', placeOf(town, state), siteName);
 }
 
+/**
+ * A category page title, per the brief:
+ *   "Jobs in Launceston, Tasmania - free local ads | ListNear Australia"
+ * Unique per category + place, kept short, and never over the hard maximum.
+ */
 function categoryTitle({ category, town, state, country, siteName }) {
-  return composeTitle(`${category} in`, placeOf(town, state) || country || '', siteName);
+  const cat = collapse(category);
+  const place = collapse(placeOf(town, state) || country || '');
+  const tail = `- free local ads | ${siteName}`;
+  let title = `${cat} in ${place} ${tail}`;
+  if (title.length <= TITLE_HARD_MAX) return title;
+  // Drop a trailing ", State" when that is what pushes it over.
+  const shortPlace = place.split(',')[0].trim() || place;
+  title = `${cat} in ${shortPlace} ${tail}`;
+  if (title.length <= TITLE_HARD_MAX) return title;
+  // Last resort: clip the place so the whole title fits the hard maximum.
+  const room = TITLE_HARD_MAX - `${cat} in  ${tail}`.length;
+  return `${cat} in ${trimWords(shortPlace, Math.max(1, room))} ${tail}`;
 }
 
 function hubTitle({ place, siteName }) {

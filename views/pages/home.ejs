@@ -14,6 +14,8 @@
       <input id="hero-q" type="search" name="q" placeholder="<%= t('home.heroPlaceholder') %>" autocomplete="off">
       <button class="btn btn-brand" type="submit"><%= t('common.search') %></button>
     </form>
+    <%# A short, plain description, server-rendered so it is in the HTML. %>
+    <p class="muted mt-4"><%= t('home.introText', { siteName: site.name, countryName: site.countryName }) %></p>
   </div>
 </section>
 
@@ -81,7 +83,7 @@
   </section>
 
   <section class="section" aria-labelledby="loc-h">
-    <div class="section-head"><h2 id="loc-h"><%= t('home.popularLocations') %></h2></div>
+    <div class="section-head"><h2 id="loc-h"><%= t('home.browseByState') %></h2></div>
     <div class="pill-row">
       <% states.forEach(function (s) { %>
         <a class="pill" href="/<%= country %>/<%= s.slug %>/"><%= s.name %></a>
@@ -100,6 +102,21 @@
       </div>
     </div>
   </section>
+
+  <%# A short, per-country FAQ. The same items feed the FAQPage schema, so the
+      visible text and the schema always match. %>
+  <% if (typeof faqItems !== 'undefined' && faqItems.length) { %>
+    <section class="section" aria-labelledby="home-faq-h">
+      <div class="section-head">
+        <h2 id="home-faq-h"><%= t('faq.title') %></h2>
+        <a href="/faq/" class="small"><%= t('footer.faq') %></a>
+      </div>
+      <% faqItems.forEach(function (item) { %>
+        <h3><%= item.question %></h3>
+        <p class="muted"><%= item.answer %></p>
+      <% }); %>
+    </section>
+  <% } %>
 
 </div>
 

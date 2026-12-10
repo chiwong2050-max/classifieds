@@ -9,6 +9,13 @@ const siteStats = require('../utils/siteStats');
 const { buildGlance } = require('../utils/glance');
 const { t } = require('../config/i18n');
 
+// The per-country FAQ items the brief asks for (Is it free? How are ads
+// checked? Can I post without an account?) plus the original set. Defined once
+// and reused by the home page and the FAQ page so the visible text and the
+// FAQPage schema always match. Answers live in the locale files.
+const HOME_FAQ_KEYS = ['free', 'checked', 'account'];
+const FAQ_KEYS = ['post', 'free', 'review', 'checked', 'account', 'report', 'favourites', 'safe', 'support'];
+
 module.exports = function pageRoutes(app) {
   // --- Home -----------------------------------------------------------------
   app.get('/', (req, res) => {
@@ -31,11 +38,22 @@ module.exports = function pageRoutes(app) {
       postHref: '/post/',
     });
 
+    // A short, per-country FAQ on the home page. The visible questions and the
+    // FAQPage schema are built from the SAME list, so the two always match.
+    const faqItems = HOME_FAQ_KEYS.map((key) => ({
+      question: t(`faq.q.${key}`),
+      answer: t(`faq.a.${key}`, { siteName: config.site.name }),
+    }));
+    const jsonLd = [websiteJsonLd()];
+    const faq = faqJsonLd(faqItems);
+    if (faq) jsonLd.push(faq);
+
     res.render('pages/home', {
-      title: `${config.site.name} - ${config.site.tagline}`,
+      title: t('home.metaTitle', { siteName: config.site.name }),
       metaDescription: t('home.metaDescription', { tagline: config.site.tagline, countryName: config.site.countryName }),
       canonical: `${config.site.url}/`,
-      jsonLd: websiteJsonLd(),
+      jsonLd,
+      faqItems,
       counts,
       recent,
       states,
@@ -63,8 +81,7 @@ module.exports = function pageRoutes(app) {
 
   // --- FAQ ------------------------------------------------------------------
   // Answers live in the locale files so each market reads in its own words.
-  // FAQPage JSON-LD is emitted on this page only (see the head partial).
-  const FAQ_KEYS = ['post', 'review', 'report', 'favourites', 'safe', 'support'];
+  // FAQPage JSON-LD is emitted on this page (and a short set on the home page).
   app.get('/faq/', (req, res) => {
     const items = FAQ_KEYS.map((key) => ({
       question: t(`faq.q.${key}`),

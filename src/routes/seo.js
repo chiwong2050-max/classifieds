@@ -3,6 +3,7 @@
 const config = require('../config');
 const ads = require('../db/ads');
 const areas = require('../config/areas');
+const areaIndex = require('../utils/areaIndex');
 const { adUrl } = require('../utils/urls');
 
 function escapeXml(str) {
@@ -67,26 +68,39 @@ function adChildSitemaps() {
 }
 
 /**
- * Build the per-state area child sitemaps for one country. Only rich, enabled
- * areas are included (the same terms as `/sitemap.xml`), and a state with more
- * than `SITEMAP_URL_LIMIT` areas is split into numbered chunks.
+ * Build the per-state area child sitemaps for one country. Only indexable
+ * areas are included - the SAME rule the area page and the tests use
+ * (config/areas.isIndexable, measured by utils/areaIndex). A state with more
+ * than `SITEMAP_URL_LIMIT` areas is split into numbered chunks, and inside each
+ * state the towns with live ads and the biggest populations come first so
+ * Google meets the most useful pages in the first file.
  * @returns {Array<{name:string, loc:string, lastmod:string|null, areas:object[]}>}
  */
 function areaChildSitemaps(country) {
   const out = [];
   if (!config.areaPages.indexing) return out;
 
+  const ctx = areaIndex.buildContext(country);
   const byState = new Map();
   for (const area of areas.listAreas(country)) {
-    const postCount = ads.countByLocation(area.country, area.state, area.slug);
-    if (!areas.isRich(area, postCount)) continue;
+    if (!areaIndex.indexable(area, ctx)) continue;
     const list = byState.get(area.state) || [];
     list.push(area);
     byState.set(area.state, list);
   }
 
+  const populationOf = (area) => {
+    const entry = ctx.indexFor(area.state).find((e) => e.slug === area.slug);
+    return entry && Number.isFinite(entry.population) ? entry.population : 0;
+  };
+
   for (const state of [...byState.keys()].sort()) {
-    const list = byState.get(state);
+    const list = byState.get(state).sort(
+      (a, b) =>
+        ctx.adsFor(b.state, b.slug) - ctx.adsFor(a.state, a.slug) ||
+        populationOf(b) - populationOf(a) ||
+        a.name.localeCompare(b.name)
+    );
     for (let i = 0; i < list.length; i += SITEMAP_URL_LIMIT) {
       const chunk = list.slice(i, i + SITEMAP_URL_LIMIT);
       const n = i / SITEMAP_URL_LIMIT + 1;
@@ -173,14 +187,14 @@ module.exports = function seoRoutes(app) {
       urls.push({ loc: catLoc, lastmod, changefreq: 'daily', priority: '0.6' });
     }
 
-    // Area pages. Listed only when the indexing kill-switch is on AND the page
-    // is rich (a Wikipedia intro plus two real sections, or a real post).
-    // `listAreas` also honours the AREA_PAGES_ENABLED rollout allow-list, so a
-    // disabled country/state can never be listed here.
+    // Area pages. Listed only when the indexing kill-switch is on AND the area
+    // passes THE indexability rule (config/areas.isIndexable, measured by
+    // utils/areaIndex). `listAreas` also honours the AREA_PAGES_ENABLED rollout
+    // allow-list, so a disabled country/state can never be listed here.
     if (config.areaPages.indexing) {
+      const ctx = areaIndex.buildContext(config.site.country);
       for (const area of areas.listAreas(config.site.country)) {
-        const postCount = ads.countByLocation(area.country, area.state, area.slug);
-        if (!areas.isRich(area, postCount)) continue;
+        if (!areaIndex.indexable(area, ctx)) continue;
         const loc = `${config.site.url}/${area.country}/${area.state}/${area.slug}/`;
         if (seen.has(loc)) continue;
         seen.add(loc);

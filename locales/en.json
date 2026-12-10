@@ -50,6 +50,31 @@
     "localusa": { "name": "LocalUSA", "desc": "US business directory" },
     "australiaweb": { "name": "Australia Web", "desc": "Australian business directory" }
   },
+  "areaInfo": {
+    "title": "At a glance",
+    "population": "Population {value}{year}",
+    "region": "Region: {region}",
+    "postcode": "Postcode {postcode}",
+    "nearest": "Nearest town {name}, {km} {unit} away",
+    "adsHere": {
+      "one": "{count} live ad in {town}",
+      "other": "{count} live ads in {town}"
+    },
+    "adsNearby": {
+      "one": "{count} ad within 15 {unit}",
+      "other": "{count} ads within 15 {unit}"
+    },
+    "nearbyTowns": {
+      "one": "{count} nearby town and suburb",
+      "other": "{count} nearby towns and suburbs"
+    }
+  },
+  "popular": {
+    "title": "Popular right now in {town}",
+    "beFirst": "Be the first to post a free ad in {town}",
+    "postCta": "Post a free ad",
+    "nearbyWithAds": "Nearest towns with ads"
+  },
   "home": {
     "heroTitle": "Buy, sell and connect in your community",
     "heroLead": "A family-safe classifieds marketplace. No personals, no adult content — every ad is reviewed by a human before it goes live.",
@@ -82,6 +107,10 @@
     "whyEmailBody": "Buyers contact you through a relay form — your email stays private.",
     "whyFreeTitle": "Free to post",
     "whyFreeBody": "No account required. Verify by email and you are live.",
+    "countryPicker": "Choose your country",
+    "browseByState": "Browse by state",
+    "introText": "{siteName} is a free, family-safe local classifieds site for {countryName}. Post or find items for sale, jobs, services, vehicles, rentals and giveaways near you - every ad is reviewed by a person before it goes live, and there are no personals or adult categories.",
+    "metaTitle": "{siteName} - free local classifieds: buy, sell, jobs and services near you",
     "metaDescription": "{tagline} Browse jobs, cars, homes, services and more across {countryName}. No personals or adult content - every ad is reviewed."
   },
   "browse": {
@@ -100,7 +129,10 @@
     "stillHelp": "Still need a hand?",
     "q": {
       "post": "How do I post an ad?",
+      "free": "Is it free to post?",
       "review": "How are ads reviewed?",
+      "checked": "How are ads checked?",
+      "account": "Can I post without an account?",
       "report": "How do I report a problem?",
       "favourites": "How do favourites work?",
       "safe": "How do I stay safe when meeting someone?",
@@ -108,7 +140,10 @@
     },
     "a": {
       "post": "Choose a category, add a clear title, a short description and a photo or two, then pick your location. No account is needed - you just verify your email with the link we send you. It takes under a minute.",
+      "free": "Yes. Posting an ad on {siteName} is completely free, and there is no charge to browse or reply. Optional tips in the footer help keep the site running.",
       "review": "Every ad is read by a person before it goes live. Our automated filters also flag anything that may break the family-safe rules, so a moderator can take a closer look. Nothing is published automatically.",
+      "checked": "Every ad is checked by a human moderator before it appears, and automated filters flag anything that may break our family-safe rules (no personals, dating or adult content). If you see something wrong, use the Report this ad button.",
+      "account": "Yes. You do not need an account or a password. You just enter your details and verify your email address with the one-time link we send you, then your ad goes to a moderator for review.",
       "report": "On any ad, open Report this ad and choose a reason such as spam, a prohibited item or a duplicate. Our moderators review every report. For an urgent safety concern, contact your local emergency services first.",
       "favourites": "Tap Save on an ad to keep it in your list. Your saved ads stay on your own device only - there is no account and nothing is uploaded. You can share a link to your list, and anyone can open it or save it to their own device.",
       "safe": "Meet in a busy, well-lit public place during the day, take someone with you, and inspect the item before you pay. Never send money before seeing the item, and keep your messages on the platform. See our safety tips for more.",
@@ -186,11 +221,15 @@
     "maxPrice": "Max price",
     "any": "Any",
     "sort": "Sort",
+    "sortNearest": "Nearest first",
+    "sortNewest": "Newest first",
+    "sortAZ": "A to Z",
     "sortRecent": "Newest first",
     "sortPriceAsc": "Price: low to high",
     "sortPriceDesc": "Price: high to low",
     "applyFilters": "Apply filters",
     "reset": "Reset",
+    "categoryIntro": "{category} ads in {place}. Every ad is checked by a person before it goes live." ,
     "all": "All",
     "noResults": "No listings found",
     "noResultsBody": "Nothing matches your filters here yet. Try widening your search, or post the first ad.",

@@ -26,5 +26,9 @@
     { "name": "Rosalind Park", "type": "park", "osmUrl": "https://www.openstreetmap.org/way/144035839" },
     { "name": "Bendigo Library", "type": "library", "osmUrl": "https://www.openstreetmap.org/way/37555113" }
   ],
-  "businesses": []
+  "businesses": [
+    { "name": "Bendigo Community Bank", "category": "bank", "url": "https://example.org/bendigo-bank" },
+    { "name": "Bendigo Bakehouse", "category": "bakery", "url": "https://example.org/bendigo-bakehouse" },
+    { "name": "Bendigo Tyre Service", "category": "automotive", "url": "https://example.org/bendigo-tyres" }
+  ]
 }

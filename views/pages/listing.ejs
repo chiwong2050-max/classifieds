@@ -15,11 +15,20 @@
         <h1 class="mb-0"><%= loc.category ? (categories.find(c => c.slug === loc.category) || {}).name : t('listing.allCategories') %><% if (loc.cityName) { %> <%= t('listing.inPlace', { place: loc.cityName }) %><% } else if (loc.stateName) { %> <%= t('listing.inPlace', { place: loc.stateName }) %><% } else { %> <%= t('listing.inPlace', { place: loc.countryName }) %><% } %></h1>
       <% } %>
       <p class="muted"><%= tp('listing.count', total) %></p>
+      <% if (!hasArea && loc.category) { %>
+        <% var catName = (categories.find(function (c) { return c.slug === loc.category; }) || {}).name || t('listing.allCategories'); %>
+        <p class="muted small"><%= t('listing.categoryIntro', { category: catName, place: loc.cityName || loc.stateName || loc.countryName }) %></p>
+      <% } %>
     </div>
     <a class="btn btn-primary" href="/post/?country=<%= loc.country %>&state=<%= loc.state || '' %>&city=<%= loc.city || '' %>&category=<%= loc.category || '' %>"><%= hasArea ? t('area.postFreeAd', { area: areaHub.name }) : t('listing.postHere') %></a>
   </div>
 
   <%- include('../partials/glance') %>
+
+  <% if (hasArea && typeof areaBlocks !== 'undefined' && areaBlocks) { %>
+    <%- include('../partials/areaInfo', { info: areaBlocks }) %>
+    <%- include('../partials/popular', { info: areaBlocks, area: areaHub }) %>
+  <% } %>
 
   <% if (typeof didYouMean !== 'undefined' && didYouMean) { %>
     <p class="did-you-mean"><%= t('listing.didYouMean') %> <a href="<%= didYouMean.href %>"><strong><%= didYouMean.place %></strong></a>.</p>
@@ -55,7 +64,9 @@
         <div class="field">
           <label for="f-sort"><%= t('listing.sort') %></label>
           <select id="f-sort" name="sort">
-            <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>><%= t('listing.sortRecent') %></option>
+            <option value="nearest" <%= sort === 'nearest' ? 'selected' : '' %>><%= t('listing.sortNearest') %></option>
+            <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>><%= t('listing.sortNewest') %></option>
+            <option value="a-z" <%= sort === 'a-z' ? 'selected' : '' %>><%= t('listing.sortAZ') %></option>
             <option value="price-asc" <%= sort === 'price-asc' ? 'selected' : '' %>><%= t('listing.sortPriceAsc') %></option>
             <option value="price-desc" <%= sort === 'price-desc' ? 'selected' : '' %>><%= t('listing.sortPriceDesc') %></option>
           </select>

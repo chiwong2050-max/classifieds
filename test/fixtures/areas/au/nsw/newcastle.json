@@ -24,5 +24,9 @@
   "places": [
     { "name": "Newcastle Museum", "type": "museum", "osmUrl": null }
   ],
-  "businesses": []
+  "businesses": [
+    { "name": "Newcastle City Library", "category": "library", "url": "https://example.org/newcastle-library" },
+    { "name": "Newcastle Bakehouse", "category": "bakery", "url": "https://example.org/newcastle-bakehouse" },
+    { "name": "Newcastle Tyre Service", "category": "automotive", "url": "https://example.org/newcastle-tyres" }
+  ]
 }

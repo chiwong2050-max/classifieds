@@ -167,6 +167,7 @@ test('area pages', async (t) => {
   });
 
   // --- Seed one real (test-only) ad for the search fallback -----------------
+  // The exact phrase is absent, so only the all-words fallback can match.
   const { id: adId } = ads.createAd({
     slug: 'vintage-bicycle-frame',
     title: 'Vintage bicycle frame',
@@ -244,7 +245,7 @@ test('area pages', async (t) => {
       assert.doesNotMatch(html, /\/au\/vic\/smalltown\//);
     });
 
-    await t.test('sitemap lists rich areas only while indexing is on', async () => {
+    await t.test('sitemap lists indexable areas only while indexing is on', async () => {
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
         assert.equal(config.areaPages.indexing, true);
@@ -252,14 +253,14 @@ test('area pages', async (t) => {
         assert.match(html, /\/au\/vic\/bendigo\//);
         assert.doesNotMatch(html, /\/au\/vic\/smalltown\//);
 
-        // A rich area page becomes indexable; a name-only one stays noindex.
+        // An indexable area page becomes indexable; a name-only one stays noindex.
         const rich = await get('/au/vic/bendigo/');
         assert.match(rich.html, /<meta name="robots" content="index,follow">/);
       } finally {
         delete process.env.AREA_PAGES_INDEXING;
       }
     });
-    await t.test('sitemap listing needs indexing AND rollout AND richness', async () => {
+    await t.test('sitemap listing needs indexing AND rollout AND indexability', async () => {
       delete process.env.AREA_PAGES_ENABLED;
       assert.equal(config.areaPages.indexing, false);
       // Indexing off: nothing listed even though rollout is open.

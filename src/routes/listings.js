@@ -10,12 +10,17 @@ const { breadcrumbJsonLd, placeJsonLd, itemListJsonLd } = require('../utils/json
 const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const areaSeo = require('../utils/areaSeo');
+const areaIndex = require('../utils/areaIndex');
+const areaInfo = require('../utils/areaInfo');
 const siteStats = require('../utils/siteStats');
 const { buildGlance } = require('../utils/glance');
 const { t, tp } = require('../config/i18n');
 
 const PER_PAGE = 24;
-const SORTS = ['recent', 'price-asc', 'price-desc'];
+// Nearest / Newest / A to Z are the sorts the brief asks for on a place or a
+// category page; the two price sorts are kept for the ad listings that carry a
+// price. An unknown value simply falls back to Newest.
+const SORTS = ['recent', 'nearest', 'newest', 'a-z', 'price-asc', 'price-desc'];
 // Town/suburb index pagination (country/state hub pages).
 const HUB_PER_PAGE = 60;
 const HUB_MATCH_MIN = 0.8;
@@ -270,6 +275,9 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   let areaHub = !isSearch && loc.city && !loc.category
     ? areas.loadArea(loc.country, loc.state, loc.city)
     : null;
+  // Keep the loader's own area (with its real nearby slugs) for the facts and
+  // the indexability decision; the view copy below only decorates the links.
+  const rawArea = areaHub;
   if (areaHub) {
     // Link a nearby area only when it actually has a page (a seeded city or an
     // area file), so we never render a link that 404s. The current area is
@@ -280,6 +288,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
         .filter((n) => n.slug !== areaHub.slug)
         .map((n) => ({
           name: n.name,
+          slug: n.slug,
           km: n.km,
           href: getCity(loc.country, loc.state, n.slug) || areas.loadArea(loc.country, loc.state, n.slug)
             ? listingUrl({ country: loc.country, state: loc.state, city: n.slug })
@@ -359,13 +368,16 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   }
 
   // Area pages sit behind a kill-switch. They are noindex unless indexing is
-  // enabled AND the page is rich (see config/areas.isRich); the sitemap omits
-  // them on the same terms. A page that lost its summary to the matching guard
-  // is simply not rich, so it stays noindex and out of the sitemap.
-  if (areaHub) {
-    robots = config.areaPages.indexing && areas.isRich(areaHub, total)
+  // enabled AND the page passes THE indexability rule (config/areas.isIndexable,
+  // measured by utils/areaIndex so the page, the sitemap and the tests agree).
+  // A town that lost its summary to the matching guard is simply not indexable.
+  if (rawArea) {
+    robots = config.areaPages.indexing && areaIndex.indexable(rawArea)
       ? 'index,follow'
       : 'noindex,follow';
+  } else if (!isSearch && loc.category && total === 0) {
+    // A category page with no live ads has nothing unique to offer yet.
+    robots = 'noindex,follow';
   }
 
   // Sibling navigation. The current town is never repeated as one of its own.
@@ -393,6 +405,39 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       category: loc.category ? catLabel : null,
       postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}&category=${loc.category || ''}`,
     });
+  }
+
+  // Area-page blocks (JOB 2), built only from stored data:
+  //   - "At a glance": a few short, true facts; a line with no data is omitted.
+  //   - "Popular right now in {Town}": real per-category ad counts, or, for a
+  //     town with none, the invitation to be first plus the nearest towns that
+  //     DO have ads.
+  // Both are hidden entirely when they would be empty.
+  let areaBlocks = null;
+  if (rawArea) {
+    const facts = areaIndex.factsFor(rawArea);
+    const indexEntry = areas
+      .stateIndex(loc.country, loc.state)
+      .find((entry) => entry.slug === rawArea.slug);
+    const adsHere = total; // this page is never a category page (see rawArea)
+    const adsNearby = Math.max(0, facts.liveAds - adsHere);
+    const info = areaInfo.buildAreaInfo(
+      {
+        area: rawArea,
+        stateName: loc.stateName,
+        adsHere,
+        adsNearby,
+        postcode: indexEntry ? indexEntry.postcode : null,
+      },
+      { t, tp }
+    );
+    const popular = areaInfo.buildPopular(rawArea, categoryCounts);
+    areaBlocks = {
+      facts: info.facts,
+      popular,
+      fallbackTowns: popular.length ? [] : areaInfo.nearestTownsWithAds(rawArea, null, 8),
+      postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}`,
+    };
   }
 
   // BreadcrumbList always; a Place block on a town page (Country > State > Town)
@@ -435,6 +480,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     isSearch,
     didYouMean,
     glance,
+    areaBlocks,
   });
 }
 

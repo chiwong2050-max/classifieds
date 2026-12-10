@@ -74,6 +74,13 @@ fs.writeFileSync(
       { name: 'Bendigo', slug: 'bendigo', km: 0 },
       { name: 'Castlemaine', slug: 'castlemaine', km: 38 },
     ],
+    // Three real directory businesses make this area indexable under the JOB 2
+    // rule, so the sitemap gate below has a genuinely indexable page to list.
+    businesses: [
+      { name: 'Bendigo Bakery', category: 'bakery', url: 'https://example.org/bendigo-bakery' },
+      { name: 'Bendigo Books', category: 'books', url: 'https://example.org/bendigo-books' },
+      { name: 'Bendigo Motors', category: 'cars', url: 'https://example.org/bendigo-motors' },
+    ],
   })
 );
 // A US ZIP ("07081") next to an Australian town + a valid 4-digit AU code.

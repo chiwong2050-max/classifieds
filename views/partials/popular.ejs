@@ -1,0 +1,38 @@
+<%#
+  "Popular right now in {Town}" (JOB 2). Lists the real, live ad counts per
+  category for this town (utils/areaInfo.buildPopular), highest count first.
+  When the town has no ads yet it shows the invitation to post the first free
+  ad plus the nearest towns that DO have ads - so a new town still links on.
+  Nothing here is invented and no zero count is ever written.
+%>
+<% if (typeof info !== 'undefined' && info && area) { %>
+  <% if (info.popular && info.popular.length) { %>
+    <section class="section area-popular" aria-labelledby="popular-h">
+      <h2 id="popular-h" class="small muted"><%= t('popular.title', { town: area.name }) %></h2>
+      <ul class="area-list area-inline">
+        <% info.popular.forEach(function (c) { %>
+          <li>
+            <a href="<%= c.href %>"><%= c.name %></a>
+            <span class="muted small"><%= tp('listing.count', c.count) %></span>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% } else { %>
+    <section class="section area-popular area-popular-empty">
+      <h2 class="small muted"><%= t('popular.beFirst', { town: area.name }) %></h2>
+      <p class="mt-2"><a class="btn btn-primary" href="<%= info.postHref %>"><%= t('popular.postCta') %></a></p>
+      <% if (info.fallbackTowns && info.fallbackTowns.length) { %>
+        <h3 class="small muted mt-4"><%= t('popular.nearbyWithAds') %></h3>
+        <ul class="area-list area-inline">
+          <% info.fallbackTowns.forEach(function (n) { %>
+            <li>
+              <a href="<%= n.href %>"><%= n.name %></a>
+              <span class="muted small"><%= t('area.nearbyKm', { km: n.km }) %></span>
+            </li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </section>
+  <% } %>
+<% } %>

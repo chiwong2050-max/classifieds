@@ -1,0 +1,15 @@
+<%#
+  Area "At a glance" (JOB 2). Short, true facts about the town - population,
+  region, postcode, distance to the nearest town, live ads here and nearby,
+  and how many nearby towns we hold. Every line is built from stored data by
+  utils/areaInfo.js and a line with no data is omitted, so the block only ever
+  shows real facts. It is hidden entirely when there is nothing to show.
+%>
+<% if (typeof info !== 'undefined' && info && info.facts && info.facts.length) { %>
+  <section class="section area-info" aria-labelledby="area-info-h">
+    <h2 id="area-info-h" class="small muted"><%= t('areaInfo.title') %></h2>
+    <ul class="glance-facts">
+      <% info.facts.forEach(function (fact) { %><li><%= fact %></li><% }); %>
+    </ul>
+  </section>
+<% } %>
