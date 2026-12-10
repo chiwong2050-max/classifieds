@@ -191,6 +191,11 @@ const config = {
     get indexing() {
       return bool(process.env.AREA_PAGES_INDEXING, false);
     },
+    // Raw rollout allow-list, normalised. Read as a cache key so the sitemap
+    // cache is rebuilt whenever the rolled-out set changes.
+    get rollout() {
+      return String(process.env.AREA_PAGES_ENABLED || '').trim().toLowerCase();
+    },
     // Rollout allow-list: may a hub render for this country/state at all?
     // Live (reads env every call) so tests and local runs can change it.
     isEnabled(country, state) {

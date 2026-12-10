@@ -365,25 +365,36 @@ function richNearbyTownCount(area, indexEntries = []) {
 }
 
 /**
- * THE indexability rule (JOB 2) - one function used by the area page, the
- * category page, the sitemap and the tests, so the decision can never drift.
+ * THE indexability rule (JOB 2), expressed over measured facts. One function
+ * used by the area page, the category page, the sitemap cache and the tests, so
+ * the decision can never drift.
  *
  * A page is indexable only when it has a real Wikipedia summary AND at least
  * one of:
- *   - a real live ad within 15 km            (facts.liveAds >= 1),
- *   - at least 3 real directory businesses   (facts.businesses >= 3),
+ *   - a real live ad within 15 km            (liveAds >= 1),
+ *   - at least 3 real directory businesses   (businesses >= 3),
  *   - at least 6 nearby towns with distance plus population and postcode facts
- *                                            (facts.richNearbyTowns >= 6).
+ *                                            (richNearbyTowns >= 6).
  *
- * `facts` are measured counts, never guessed. Everything else is noindex and
- * stays out of the sitemap (the page itself is never deleted).
+ * Counts are measured, never guessed. The sitemap cache passes pre-measured
+ * facts; `isIndexable` measures them from an area.
  */
-function isIndexable(area, facts = {}) {
-  if (!hasSummary(area)) return false;
+function isIndexableFacts(facts = {}) {
+  if (!facts.hasSummary) return false;
   const liveAds = Number(facts.liveAds) || 0;
   const businesses = Number(facts.businesses) || 0;
   const richNearbyTowns = Number(facts.richNearbyTowns) || 0;
   return liveAds >= 1 || businesses >= 3 || richNearbyTowns >= 6;
+}
+
+/** Same rule, measured from a loaded area plus its fact counts. */
+function isIndexable(area, facts = {}) {
+  return isIndexableFacts({
+    hasSummary: hasSummary(area),
+    liveAds: facts.liveAds,
+    businesses: facts.businesses,
+    richNearbyTowns: facts.richNearbyTowns,
+  });
 }
 
 module.exports = {
@@ -396,6 +407,7 @@ module.exports = {
   hasSummary,
   richNearbyTownCount,
   isIndexable,
+  isIndexableFacts,
   INDEX_FILE,
   // Exposed for tests.
   normalize,
