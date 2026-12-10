@@ -12,6 +12,7 @@ const context = require('./config/context');
 const { t } = require('./config/i18n');
 const { localsMiddleware } = require('./middleware/locals');
 const { marketMiddleware, marketGate } = require('./middleware/market');
+const { countryRedirect } = require('./middleware/countryRedirect');
 const { browseLimiter } = require('./middleware/rateLimit');
 const { ensureUploadDir } = require('./services/images');
 const { expireDueAds, pruneExpiredTokens } = require('./db/ads');
@@ -63,6 +64,10 @@ app.use(cookieParser(config.session.secret));
 // Resolve the market from the Host header *before* the session middleware, so
 // session rows are read from / written to the correct market database.
 app.use(marketMiddleware);
+
+// A country path that arrives on the wrong host 301s to that country's own host
+// (one hop, clean path) so visitors and Google never land on a dead page.
+app.use(countryRedirect);
 
 app.use(
   session({
