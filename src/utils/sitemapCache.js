@@ -3,20 +3,30 @@
 /**
  * Cached sitemap builder.
  *
- * The area tree on disk holds ~150k JSON files, so scanning it (readdir + read
- * + parse) on every sitemap request used tens of seconds of CPU and took the
- * site down. This module splits the work:
+ * The area tree on disk holds ~150k JSON files, so walking it on every sitemap
+ * request used tens of seconds of CPU and took the site down. This module walks
+ * it at most once per country per settings change, keeps the finished output in
+ * memory AND on disk, and never makes a crawler wait for a build:
  *
- *   - The EXPENSIVE part - walking the area tree and turning it into per-state
- *     child sitemaps - runs at most once per country (at start up and whenever
- *     the area dir or the rollout set changes) and is cached in memory. The
- *     scan yields to the event loop between states so it never blocks a request
- *     for long, and a rebuild serves the last good copy while it runs.
- *   - The CHEAP part - the live ad-detail sitemaps, one small DB query - is
- *     built fresh per request so newly approved ads appear at once.
+ *   - On start (and roughly every ten minutes) EVERY enabled country is rebuilt
+ *     in the background, one country at a time, yielding to the event loop
+ *     between states. The finished output - the index's area entries plus every
+ *     area child sitemap - is saved under `data/sitemap-cache/<country>/`, each
+ *     file written atomically (a temp file, then a rename).
+ *   - At start-up the saved copies are loaded back into memory FIRST, so the
+ *     very first request after a restart is answered from disk while the
+ *     background rebuild runs.
+ *   - A request only ever reads the last good in-memory copy. If (and only if)
+ *     there is no copy at all yet - a brand new install with no saved cache -
+ *     the caller is told to serve a quick 503 + Retry-After instead of hanging.
  *
- * The caches are keyed by country + site URL + indexing switch + rollout set,
- * so toggling a switch rebuilds and any other value is served from memory.
+ * The live ad-detail sitemaps are deliberately NOT persisted: one small indexed
+ * query keeps them fresh on every request, so a newly approved ad shows up at
+ * once. Only the expensive, stable area part is cached.
+ *
+ * Every cache is keyed by country + site URL + indexing switch + rollout set, so
+ * changing a switch (or the rolled-out states) produces a new build and never
+ * serves the wrong copy.
  */
 
 const fs = require('fs');
@@ -25,6 +35,7 @@ const path = require('path');
 const config = require('../config');
 const context = require('../config/context');
 const { siteFor } = require('../config/market');
+const { enabledCountries } = require('../config/countries');
 const ads = require('../db/ads');
 const areas = require('../config/areas');
 const areaIndex = require('./areaIndex');
@@ -37,9 +48,13 @@ const SITEMAP_URL_LIMIT = 10000;
 const REBUILD_MS = 10 * 60 * 1000;
 // Yield to the event loop once a scan/build slice takes longer than this.
 const YIELD_MS = 20;
+// The saved per-country index-of-area-children file.
+const INDEX_FILE = 'index.json';
 
 const SEGMENT = /^[a-z0-9-]+$/;
 const yieldNow = () => new Promise((resolve) => setImmediate(resolve));
+// A country with no area children (indexing off, or nothing indexable yet).
+const EMPTY_SNAPSHOT = { entries: [], children: new Map() };
 
 function toLastmod(sqliteDate) {
   return sqliteDate ? String(sqliteDate).slice(0, 10) : null;
@@ -139,7 +154,7 @@ function factsFor(country) {
 
 // --- The expensive, cached part: indexable areas ---------------------------
 
-const snapshots = new Map(); // key -> { site, ready, building, builtAt }
+const snapshots = new Map(); // key -> { site, ready, builtAt, building }
 
 function snapshotKey(site) {
   return [site.country, site.url, config.areaPages.indexing ? '1' : '0', config.areaPages.rollout].join('|');
@@ -222,6 +237,105 @@ async function buildAreaSnapshot(site) {
   return { entries, children };
 }
 
+// --- Saved output on disk (survives a restart) ------------------------------
+
+function countryDir(country) {
+  return path.join(config.sitemapCache.dir, String(country).toLowerCase());
+}
+
+/** Write one file atomically: a sibling temp file, then a rename over the target. */
+function writeAtomic(file, content) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  fs.renameSync(tmp, file);
+}
+
+/**
+ * Persist a finished country snapshot (the index's area entries + every area
+ * child sitemap). A write failure must never break serving, so it is swallowed -
+ * the in-memory copy is already good.
+ */
+function saveSnapshot(site, snapshot) {
+  let dir;
+  try {
+    dir = countryDir(site.country);
+    fs.mkdirSync(dir, { recursive: true });
+    const keep = new Set([INDEX_FILE]);
+    for (const [name, xml] of snapshot.children) {
+      writeAtomic(path.join(dir, name), xml);
+      keep.add(name);
+    }
+    writeAtomic(
+      path.join(dir, INDEX_FILE),
+      JSON.stringify({ key: snapshotKey(site), savedAt: Date.now(), entries: snapshot.entries })
+    );
+    // Drop children that are no longer part of this build (e.g. a state emptied).
+    for (const name of fs.readdirSync(dir)) {
+      if (!keep.has(name)) {
+        try {
+          fs.rmSync(path.join(dir, name));
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn(`[sitemap-cache] could not save ${dir || site.country}: ${err.message}`);
+  }
+}
+
+/** Load a country's saved snapshot, or null when absent or saved under another key. */
+function loadSaved(site) {
+  const dir = countryDir(site.country);
+  let saved;
+  try {
+    saved = JSON.parse(fs.readFileSync(path.join(dir, INDEX_FILE), 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!saved || saved.key !== snapshotKey(site)) return null;
+  const children = new Map();
+  let names;
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    names = [];
+  }
+  for (const name of names) {
+    if (!name.endsWith('.xml')) continue;
+    try {
+      children.set(name, fs.readFileSync(path.join(dir, name), 'utf8'));
+    } catch {
+      /* skip an unreadable child */
+    }
+  }
+  return {
+    snapshot: { entries: Array.isArray(saved.entries) ? saved.entries : [], children },
+    builtAt: Number(saved.savedAt) || Date.now(),
+  };
+}
+
+/**
+ * Load every enabled country's saved copy into memory. Called once at start-up,
+ * before any rebuild, so the first request after a restart has something to
+ * serve. Synchronous by design: it runs at boot, never on a request.
+ */
+function loadFromDisk() {
+  for (const country of enabledCountries()) {
+    const site = siteFor(country.code);
+    const entry = entryFor(site);
+    if (entry.ready) continue;
+    const loaded = loadSaved(site);
+    if (loaded) {
+      entry.ready = loaded.snapshot;
+      entry.builtAt = loaded.builtAt;
+    }
+  }
+}
+
+// --- Building and warming ---------------------------------------------------
+
 /** Start a background build; the cached `ready` copy keeps being served. */
 function startBuild(entry) {
   const promise = context.run({ site: entry.site }, () => buildAreaSnapshot(entry.site)).then(
@@ -229,6 +343,7 @@ function startBuild(entry) {
       entry.ready = snap;
       entry.builtAt = Date.now();
       entry.building = null;
+      saveSnapshot(entry.site, snap);
       return snap;
     },
     (err) => {
@@ -243,16 +358,63 @@ function startBuild(entry) {
 }
 
 /**
- * The cached area part for a market, built on the first request and kept fresh
- * in the background. A later rebuild never makes a request wait.
+ * The last good area copy for a market, or null when there is none yet. This is
+ * the whole request path: it NEVER waits for a build. When no copy exists it
+ * starts one in the background and returns null, so the caller can 503.
  */
-function areaSnapshotFor(site) {
+function areaSnapshotOrNull(site) {
+  // With indexing off there is nothing to build, so the empty copy is always ready.
+  if (!config.areaPages.indexing) return EMPTY_SNAPSHOT;
   const entry = entryFor(site);
-  if (entry.ready) {
-    if (Date.now() - entry.builtAt > REBUILD_MS && !entry.building) startBuild(entry);
-    return entry.ready;
+  if (entry.ready) return entry.ready;
+  if (!entry.building) startBuild(entry);
+  return null;
+}
+
+/**
+ * Whether a market has any area copy to serve yet. With indexing off the empty
+ * copy is always ready; otherwise a copy is ready once a build (or a saved load)
+ * has finished. Used to tell "still building" (503) from "no such state" (404).
+ */
+function areaReady(site) {
+  if (!config.areaPages.indexing) return true;
+  const entry = entryFor(site);
+  return Boolean(entry.ready);
+}
+
+/** Rebuild every enabled country in the background, one at a time. */
+async function warmAll() {
+  for (const country of enabledCountries()) {
+    const entry = entryFor(siteFor(country.code));
+    const build = entry.building || startBuild(entry);
+    try {
+      await build;
+    } catch {
+      // One country failing must not stop the rest from being warmed.
+    }
   }
-  return entry.building || startBuild(entry);
+}
+
+/** Warm one market: build it if it has no copy yet. */
+function warm(site) {
+  const entry = entryFor(site);
+  if (!entry.ready && !entry.building) startBuild(entry);
+  return entry.building || Promise.resolve(entry.ready);
+}
+
+/** Warm the default market. */
+function warmDefault() {
+  return warm(siteFor(config.defaultSite.country));
+}
+
+/** Country codes that currently have a ready in-memory copy (tests, logs). */
+function readyCountries() {
+  const out = [];
+  for (const country of enabledCountries()) {
+    const entry = snapshots.get(snapshotKey(siteFor(country.code)));
+    if (entry && entry.ready) out.push(country.code);
+  }
+  return out;
 }
 
 // --- The cheap, fresh part: live ad-detail sitemaps ------------------------
@@ -285,59 +447,64 @@ function adSnapshot(siteUrl) {
 
 // --- Public API ------------------------------------------------------------
 
-/** The sitemap index: the core sitemap, the fresh ad sitemaps and the cached areas. */
-async function indexXml(site) {
-  const areaPart = await areaSnapshotFor(site);
+/**
+ * The sitemap index: the core sitemap, the fresh ad sitemaps and the cached
+ * areas. Returns null when no area copy exists yet (the route then 503s).
+ */
+function indexXml(site) {
+  const areaPart = areaSnapshotOrNull(site);
+  if (!areaPart) return null;
   const adPart = adSnapshot(site.url);
   const entries = [{ loc: `${site.url}/sitemap.xml` }, ...adPart.entries, ...areaPart.entries];
   return sitemapIndexXml(entries);
 }
 
-/** One child sitemap by name, or null. */
-async function childXml(site, name) {
+/** One child sitemap by name, or null when there is no such/ready child. */
+function childXml(site, name) {
   if (name.startsWith('sitemap-ads')) return adSnapshot(site.url).children.get(name) || null;
-  const areaPart = await areaSnapshotFor(site);
+  const areaPart = areaSnapshotOrNull(site);
+  if (!areaPart) return null;
   return areaPart.children.get(name) || null;
-}
-
-/** Warm one market without waiting for the caller. */
-function warm(site) {
-  const entry = entryFor(site);
-  if (!entry.ready && !entry.building) startBuild(entry);
-  return entry.building || Promise.resolve(entry.ready);
-}
-
-/** Warm the default market (used at start up). */
-function warmDefault() {
-  return warm(siteFor(config.defaultSite.country));
 }
 
 let timer = null;
 
-/** Start the periodic background rebuild. Safe to call more than once. */
+/**
+ * Start-up: load the saved copies, then rebuild every enabled country in the
+ * background (one at a time), and repeat about every ten minutes. Idempotent.
+ */
 function start() {
   if (timer) return;
+  loadFromDisk();
+  warmAll();
   timer = setInterval(() => {
-    for (const entry of snapshots.values()) {
-      if (!entry.building) startBuild(entry);
-    }
+    warmAll();
   }, REBUILD_MS);
   if (timer.unref) timer.unref();
 }
 
-/** Clear all caches (tests). */
+/** Clear the in-memory caches and the rebuild timer (tests). Saved copies on
+ * disk are left alone, so a test can then exercise the cold-start load path. */
 function reset() {
   snapshots.clear();
   factsCache.clear();
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
 }
 
 module.exports = {
   indexXml,
   childXml,
+  areaReady,
   warm,
   warmDefault,
+  warmAll,
   start,
   reset,
+  loadFromDisk,
+  readyCountries,
   buildAreaSnapshot,
   scanFacts,
   factsFor,

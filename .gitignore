@@ -20,6 +20,10 @@ data/areas-out/
 data/areas-src/
 .cache/areas/
 
+# Saved sitemap output (written at runtime so a restart answers the first
+# crawler request from disk). Never committed.
+data/sitemap-cache/
+
 # User-uploaded images (generated at runtime)
 public/uploads/*
 !public/uploads/.gitkeep

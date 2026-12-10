@@ -54,6 +54,17 @@ function areasDir() {
   return path.resolve(ROOT, process.env.AREAS_DIR || 'data/areas');
 }
 
+// Where the finished sitemap output is saved so a restarted process can answer
+// the first crawler request from disk (see src/utils/sitemapCache.js). With
+// DB_DIR set (tests, a throwaway run) it sits beside that database so the real
+// `data/sitemap-cache/` is never written; otherwise it is `data/sitemap-cache`.
+// Resolved on access so tests can point it elsewhere.
+function sitemapCacheDir() {
+  if (process.env.SITEMAP_CACHE_DIR) return path.resolve(ROOT, process.env.SITEMAP_CACHE_DIR);
+  if (process.env.DB_DIR) return path.join(path.resolve(process.env.DB_DIR), 'sitemap-cache');
+  return path.resolve(ROOT, 'data/sitemap-cache');
+}
+
 /**
  * Area-hub rollout allow-list. The value is a comma-separated set of country
  * codes or `cc:state` pairs, e.g. `au`, `au:vic,au:nsw` or `au,us:ca`.
@@ -183,6 +194,13 @@ const config = {
   areas: {
     get dir() {
       return areasDir();
+    },
+  },
+  // Saved sitemap output (index entries + every child sitemap) per country, so
+  // a fresh process answers the first request from disk while it rebuilds.
+  sitemapCache: {
+    get dir() {
+      return sitemapCacheDir();
     },
   },
   // Kill-switch for area-page indexing. While false every area page is

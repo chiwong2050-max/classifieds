@@ -21,11 +21,11 @@ function bumpMax(map, key, value) {
 }
 
 module.exports = function seoRoutes(app) {
-  // Build the sitemap in the background now and every few minutes, so a
-  // crawler request is always answered from memory instead of re-scanning the
-  // area tree (see utils/sitemapCache.js).
+  // Load any saved sitemap copies from disk, then rebuild every enabled country
+  // in the background now and every few minutes, so a crawler request is always
+  // answered from the last good copy instead of re-scanning the area tree (see
+  // utils/sitemapCache.js).
   sitemapCache.start();
-  sitemapCache.warmDefault();
 
   // --- robots.txt ----------------------------------------------------------
   // Everything public stays open, including the AI crawlers the brief names.
@@ -121,48 +121,47 @@ module.exports = function seoRoutes(app) {
     res.type('application/xml').send(urlsetXml(urls));
   });
 
+  // A brand new install with no saved copy yet has nothing to serve; answer a
+  // quick 503 (never hang) so the crawler comes back shortly.
+  const building = (res) =>
+    res.status(503).set('Retry-After', '120').type('text/plain').send('Sitemap is building; try again shortly.');
+
   // --- sitemap-index.xml ---------------------------------------------------
   // The index robots.txt points at: the core sitemap, the capped ad-detail
   // sitemaps and one child sitemap per state with indexable areas. Served from
-  // the in-memory cache so a crawler never waits while the area tree is walked.
-  app.get('/sitemap-index.xml', async (req, res, next) => {
-    try {
-      res.type('application/xml').send(await sitemapCache.indexXml(config.site));
-    } catch (err) {
-      next(err);
-    }
+  // the in-memory (or on-disk) cache so a crawler never waits while the area
+  // tree is walked. Null means no copy exists yet at all.
+  app.get('/sitemap-index.xml', (req, res) => {
+    const xml = sitemapCache.indexXml(config.site);
+    if (!xml) return building(res);
+    res.type('application/xml').send(xml);
   });
 
   // --- capped ad-detail child sitemaps -------------------------------------
-  // /sitemap-ads.xml (and -2, -3, ... when the ad count exceeds the cap).
-  app.get(/^\/sitemap-ads(?:-(\d+))?\.xml$/, async (req, res, next) => {
-    try {
-      const n = req.params[0] ? parseInt(req.params[0], 10) : 1;
-      const name = n === 1 ? 'sitemap-ads.xml' : `sitemap-ads-${n}.xml`;
-      const xml = await sitemapCache.childXml(config.site, name);
-      if (!xml) return next();
-      res.type('application/xml').send(xml);
-    } catch (err) {
-      next(err);
-    }
+  // /sitemap-ads.xml (and -2, -3, ... when the ad count exceeds the cap). Built
+  // fresh from the live database each request, so a new ad appears at once.
+  app.get(/^\/sitemap-ads(?:-(\d+))?\.xml$/, (req, res, next) => {
+    const n = req.params[0] ? parseInt(req.params[0], 10) : 1;
+    const name = n === 1 ? 'sitemap-ads.xml' : `sitemap-ads-${n}.xml`;
+    const xml = sitemapCache.childXml(config.site, name);
+    if (!xml) return next();
+    res.type('application/xml').send(xml);
   });
 
   // --- per state area sitemap ----------------------------------------------
   // /sitemap-<cc>-<state>.xml (and -2, -3, ... when a state exceeds the cap).
   // Only this market's own country is served, so one country can never list
-  // another's areas.
-  app.get(/^\/sitemap-([a-z]{2})-([a-z0-9]{1,6})(?:-(\d+))?\.xml$/, async (req, res, next) => {
-    try {
-      const cc = req.params[0];
-      if (cc !== String(config.site.country).toLowerCase()) return next();
-      const state = req.params[1];
-      const n = req.params[2] ? parseInt(req.params[2], 10) : 1;
-      const name = n === 1 ? `sitemap-${cc}-${state}.xml` : `sitemap-${cc}-${state}-${n}.xml`;
-      const xml = await sitemapCache.childXml(config.site, name);
-      if (!xml) return next();
-      res.type('application/xml').send(xml);
-    } catch (err) {
-      next(err);
-    }
+  // another's areas. A state with no indexable areas is simply unknown (next);
+  // no area copy yet means the whole market is still building (503).
+  app.get(/^\/sitemap-([a-z]{2})-([a-z0-9]{1,6})(?:-(\d+))?\.xml$/, (req, res, next) => {
+    const cc = req.params[0];
+    if (cc !== String(config.site.country).toLowerCase()) return next();
+    if (!sitemapCache.areaReady(config.site)) return building(res);
+    const state = req.params[1];
+    const n = req.params[2] ? parseInt(req.params[2], 10) : 1;
+    const name = n === 1 ? `sitemap-${cc}-${state}.xml` : `sitemap-${cc}-${state}-${n}.xml`;
+    const xml = sitemapCache.childXml(config.site, name);
+    if (!xml) return next();
+    res.type('application/xml').send(xml);
   });
 };
