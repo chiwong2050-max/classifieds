@@ -44,7 +44,7 @@ app.use(
           'https://cloudflareinsights.com',
         ],
         // Area pages show a photo from Wikimedia Commons, so allow that host.
-        'img-src': ["'self'", 'data:', 'https://upload.wikimedia.org', 'https://commons.wikimedia.org'],
+        'img-src': ["'self'", 'data:', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org', 'https://commons.wikimedia.org'],
         'style-src': ["'self'", "'unsafe-inline'"],
         // Keep https-only upgrades off for local dev over http.
         'upgrade-insecure-requests': config.isProduction ? [] : null,

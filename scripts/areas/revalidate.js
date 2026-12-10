@@ -60,10 +60,10 @@ const INDEX_FILE = '_index.json';
  * Is a stored summary wrong for its area? True only when the text names a
  * different country than the area (e.g. a US article on an Australian area).
  */
-function summaryIsWrong(rawArea, country) {
+function summaryIsWrong(rawArea, country, state = null) {
   const extract = rawArea && rawArea.wiki && rawArea.wiki.extract;
   if (!extract) return false;
-  return areaWiki.namesOtherCountry(extract, country);
+  return areaWiki.namesOtherCountry(extract, country, state);
 }
 
 /** Is a stored postcode wrong for its country? True when it fails the format. */
@@ -163,7 +163,7 @@ function revalidateAreas({ areasDir, apply = false } = {}) {
   for (const area of listAreaFiles(areasDir)) {
     const raw = readJson(area.file);
     if (!raw) continue;
-    if (summaryIsWrong(raw, area.country)) {
+    if (summaryIsWrong(raw, area.country, area.state)) {
       summarySlugs.push(`${area.country}/${area.state}/${area.slug}`);
       if (apply) {
         delete raw.wiki;

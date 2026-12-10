@@ -71,23 +71,37 @@ const TITLE_MIN_SCORE = 0.85;
  * thumbnail hosted elsewhere is ignored rather than shown.
  * @returns {{file:string, url:string}|null}
  */
+function commonsFileNameFromUrl(src) {
+  if (!src) return null;
+  let raw = String(src);
+  try {
+    raw = new URL(raw).pathname;
+  } catch {
+    raw = raw.split('#')[0].split('?')[0];
+  }
+  let file = raw.split('/').pop() || '';
+  try {
+    file = decodeURIComponent(file);
+  } catch {
+    /* keep the raw segment */
+  }
+  file = file.replace(/^\d+px-/, '').trim();
+  if (!file) return null;
+  // Maps, documents and other non-photos are not used as the area photo.
+  if (/\.(svg|pdf|tif|tiff|djvu|ogg|ogv|webm|stl|wav|mp3|midi|mid)$/i.test(file)) return null;
+  if (!/\.(jpe?g|png|gif|webp|bmp)$/i.test(file)) return null;
+  return file;
+}
+
 function deriveCommonsPhoto(summary) {
   if (!summary) return null;
   const orig = summary.originalimage && summary.originalimage.source;
   const thumb = summary.thumbnail && summary.thumbnail.source;
   const src = orig || thumb;
   if (!src || !/\/wikipedia\/commons\//.test(src)) return null;
-  let file = orig ? String(orig).split('/').pop() : String(thumb).split('/').pop().replace(/^\d+px-/, '');
-  try {
-    file = decodeURIComponent(file);
-  } catch {
-    /* keep the raw segment */
-  }
+  const file = commonsFileNameFromUrl(src);
   if (!file) return null;
-  return {
-    file,
-    url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file).replace(/%20/g, '_')}`,
-  };
+  return { file };
 }
 
 /** Pick the geosearch result whose title matches the place name. */
@@ -355,13 +369,17 @@ async function main(argv = process.argv.slice(2)) {
             const commons = deriveCommonsPhoto(summary);
             if (commons && !photo) {
               const info = await network.commonsImageInfo(commons.file, { cacheDir });
-              photo = {
-                file: commons.file,
-                url: commons.url,
-                author: (info && info.author) || null,
-                licence: (info && info.licence) || null,
-                commonsUrl: (info && info.commonsUrl) || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commons.file)}`,
-              };
+              // Only store a photo when Commons gave a real, checked thumb URL.
+              if (info && info.thumbUrl) {
+                photo = {
+                  file: info.file || commons.file,
+                  url: info.thumbUrl,
+                  author: info.author || null,
+                  licence: info.licence || null,
+                  commonsUrl: info.commonsUrl || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commons.file)}`,
+                  checked: new Date().toISOString(),
+                };
+              }
             }
           } else {
             log(`wiki rejected for ${item.slug}: ${verdict.reason}`);
@@ -403,6 +421,7 @@ module.exports = {
   main,
   parseArgs,
   deriveCommonsPhoto,
+  commonsFileNameFromUrl,
   pickTitle,
   enrichArea,
   buildStateIndex,

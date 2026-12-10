@@ -15,10 +15,13 @@ let transport = null;
 function getTransport() {
   if (transport) return transport;
   if (config.mail.transport === 'smtp' && config.mail.smtp.host) {
+    const smtpHost = config.mail.smtp.host;
+    const localMta = ['127.0.0.1', 'localhost', '::1'].includes(String(smtpHost));
     transport = nodemailer.createTransport({
-      host: config.mail.smtp.host,
+      host: smtpHost,
       port: config.mail.smtp.port,
-      secure: config.mail.smtp.secure,
+      secure: localMta ? false : config.mail.smtp.secure,
+      ignoreTLS: localMta,
       auth: config.mail.smtp.user
         ? { user: config.mail.smtp.user, pass: config.mail.smtp.pass }
         : undefined,

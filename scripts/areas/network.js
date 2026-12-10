@@ -119,27 +119,47 @@ async function commonsImageInfo(fileName, { cacheDir, minIntervalMs, userAgent }
   if (!fileName) return null;
   const key = fileName;
   const hit = cached(cacheDir, 'commons', key);
-  if (!hit.__miss) return hit;
+  if (!hit.__miss && hit.thumbUrl) return hit;
   if (!cacheDir) return null;
 
+  const cleanName = String(fileName).split('#')[0].split('?')[0].replace(/^\d+px-/, '');
   const params = new URLSearchParams({
     action: 'query',
-    titles: `File:${fileName}`,
+    titles: `File:${cleanName}`,
     prop: 'imageinfo',
-    iiprop: 'extmetadata|url',
+    iiprop: 'extmetadata|url|mime|size',
+    iiurlwidth: '800',
     format: 'json',
     origin: '*',
   });
   const data = await politeFetchJson(`https://commons.wikimedia.org/w/api.php?${params}`, { minIntervalMs, userAgent });
   const pages = (data && data.query && data.query.pages) || {};
   const page = Object.values(pages)[0];
-  const meta = page && page.imageinfo && page.imageinfo[0] && page.imageinfo[0].extmetadata;
-  if (!meta) return null;
+  const ii = page && page.imageinfo && page.imageinfo[0];
+  const meta = ii && ii.extmetadata;
+  if (!ii) return null;
+  const mime = String(ii.mime || '');
+  if (!mime.startsWith('image/') || /svg|tiff|pdf/i.test(mime)) return null;
+  const stripUrl = (u) => {
+    try {
+      const x = new URL(u);
+      x.search = '';
+      x.hash = '';
+      return x.toString();
+    } catch {
+      return String(u || '').split('?')[0];
+    }
+  };
+  const thumbUrl = stripUrl(ii.thumburl || ii.url || '');
+  if (!/upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(thumbUrl)) return null;
   const strip = (html) => String(html || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   const out = {
-    author: strip(meta.Artist && meta.Artist.value) || null,
-    licence: strip(meta.LicenseShortName && meta.LicenseShortName.value) || null,
-    commonsUrl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(fileName).replace(/%20/g, '_')}`,
+    file: ((page.title || '').replace(/^File:/i, '') || cleanName).replace(/ /g, '_'),
+    author: strip(meta && meta.Artist && meta.Artist.value) || null,
+    licence: strip(meta && meta.LicenseShortName && meta.LicenseShortName.value) || null,
+    commonsUrl: stripUrl(ii.descriptionurl || '') || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cleanName).replace(/%20/g, '_')}`,
+    thumbUrl,
+    mime,
   };
   return store(hit.file, out);
 }

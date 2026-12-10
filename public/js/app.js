@@ -402,6 +402,18 @@
     refreshSaveButtons();
   }
 
+  /* --- Area photos: hide the whole block if the Commons image fails ------ */
+  function initAreaPhotoFallback() {
+    document.querySelectorAll('figure.area-photo img').forEach(function (img) {
+      function hide() {
+        var fig = img.closest('figure.area-photo');
+        if (fig) fig.style.display = 'none';
+      }
+      img.addEventListener('error', hide);
+      if (img.complete && img.naturalWidth === 0) hide();
+    });
+  }
+
   /* --- Service worker (app shell only) ------------------------------------ */
   function initServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
@@ -431,6 +443,7 @@
     initMarketFilter();
     initTextSize();
     initSaved();
+    initAreaPhotoFallback();
     initServiceWorker();
   });
 })();

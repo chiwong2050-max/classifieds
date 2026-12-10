@@ -72,6 +72,13 @@ test('crawler safety: caching and rate limiting', async (t) => {
       }
     });
 
+    await t.test('the CSP allows Wikimedia thumbnails used on area photos', async () => {
+      const res = await get('/au/vic/bendigo/');
+      const csp = res.headers.get('content-security-policy') || '';
+      assert.match(csp, /img-src[^;]*https:\/\/upload\.wikimedia\.org/, 'original uploads are allowed');
+      assert.match(csp, /img-src[^;]*https:\/\/thumb\.wikimedia\.org/, 'thumbnail host is allowed');
+    });
+
     await t.test('the per-query search page is not edge-cached', async () => {
       const res = await get('/search?q=bike');
       const cc = res.headers.get('cache-control') || '';

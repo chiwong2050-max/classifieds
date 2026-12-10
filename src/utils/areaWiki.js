@@ -158,10 +158,19 @@ function mentionedCountries(text, ownCountry = null) {
 }
 
 /** True when the text names a country other than the area's own country. */
-function namesOtherCountry(text, country) {
+function namesOtherCountry(text, country, state = null) {
   const own = String(country || '').toLowerCase();
   if (!text || !own || !getCountry(own)) return false;
-  for (const code of mentionedCountries(text, own)) {
+  const mentioned = mentionedCountries(text, own);
+  // Admin fix 8 Dec 2026: a text that explicitly names the area's OWN country
+  // (e.g. "New South Wales, Australia") or own state is about the right place.
+  // An incidental word ("New England Highway", "Welsh village", "French for
+  // boat") must not make it "wrong country". Only text that names another
+  // country and never names the own country/state is provably wrong.
+  if (mentioned.has(own)) return false;
+  const stateName = state ? regionName(own, state) : null;
+  if (stateName && ` ${normalize(text)} `.includes(` ${normalize(stateName)} `)) return false;
+  for (const code of mentioned) {
     if (code !== own) return true;
   }
   return false;
@@ -205,9 +214,13 @@ function matchSummary(summary, ctx = {}) {
   const ownRegions = regionNameSet(ownCountry);
   const mentioned = mentionedCountries(extract, ownCountry);
 
-  // Hard rule: a summary that names a different country is never used.
-  for (const code of mentioned) {
-    if (code !== ownCountry) return { ok: false, reason: `wrong-country:${code}` };
+  // Hard rule: a summary that names a different country is never used - unless
+  // it also names the own country (then rule (c) below still needs the own
+  // state, so an incidental "New England Highway" does not reject a good one).
+  if (!mentioned.has(ownCountry)) {
+    for (const code of mentioned) {
+      if (code !== ownCountry) return { ok: false, reason: `wrong-country:${code}` };
+    }
   }
 
   // (a) coordinates within MIN_KM of the area.

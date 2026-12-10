@@ -160,6 +160,35 @@ test('area guards', async (t) => {
     );
   });
 
+  await t.test('namesOtherCountry respects the own country and own state', () => {
+    // Naming the own country wins, even when the text also contains a word that
+    // looks like another country ("New England Highway" -> "England").
+    assert.equal(
+      areaWiki.namesOtherCountry('The New England Highway runs through New South Wales, Australia.', 'au', 'nsw'),
+      false
+    );
+    // Naming the own state is enough, even with another country's adjective.
+    assert.equal(
+      areaWiki.namesOtherCountry('A Bendigo suburb in Victoria, named by French settlers.', 'au', 'vic'),
+      false
+    );
+    // Only a different country named -> still rejected.
+    assert.equal(areaWiki.namesOtherCountry('Hamilton is a city in Georgia, United States.', 'au', 'vic'), true);
+    // Unknown country -> nothing to compare, never "wrong".
+    assert.equal(areaWiki.namesOtherCountry('Anywhere.', 'zz', 'vic'), false);
+  });
+
+  await t.test('matchSummary keeps a good summary that also mentions another country', () => {
+    // Own country + own state named, so an incidental "Welsh" does not reject it.
+    assert.deepEqual(
+      areaWiki.matchSummary(
+        { extract: 'Bendigo (Victoria, Australia) is twinned with a Welsh town.' },
+        { country: 'au', state: 'vic' }
+      ),
+      { ok: true, reason: 'text-state' }
+    );
+  });
+
   await t.test('loader drops a wrong-country summary (and its photo)', () => {
     const hamilton = areas.loadArea('au', 'vic', 'hamilton');
     assert.ok(hamilton, 'the area itself still loads');
