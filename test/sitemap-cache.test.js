@@ -139,6 +139,50 @@ test('sitemap cache build speed and event-loop yielding', async (t) => {
       assert.equal(first, second, 'the same facts promise is reused, not rebuilt');
       assert.deepEqual(await first, await second);
     });
+
+    // --- Restart behaviour: the first request after a cold start -----------
+    await t.test('a saved cache makes the first request after a cold start instant', async () => {
+      // Build once so a finished snapshot is written to disk, then simulate a
+      // fresh process: drop everything from memory and read only what is saved.
+      sitemapCache.reset();
+      await sitemapCache.warmAll();
+      sitemapCache.reset(); // cold start: memory is empty again
+      sitemapCache.loadFromDisk(); // ...and the saved copy is loaded back first
+
+      const t0 = Date.now();
+      const res = await get('/sitemap-index.xml');
+      const ms = Date.now() - t0;
+      assert.equal(res.status, 200, 'a saved copy means the crawler is never told to wait');
+      assert.match(res.body, /sitemap-au-vic\.xml/);
+      assert.ok(ms < BUDGET_MS, `cold-start index answered in ${ms}ms (budget ${BUDGET_MS}ms)`);
+      // eslint-disable-next-line no-console
+      console.log(`[sitemap-cache] cold-start (from disk) index ${ms}ms`);
+    });
+
+    await t.test('a request during a rebuild is served the old copy instantly', async () => {
+      // A ready copy is already in memory from the previous test; kick off a
+      // rebuild and answer a request while it runs - without waiting for it.
+      const rebuild = sitemapCache.warmAll();
+      const t0 = Date.now();
+      const res = await get('/sitemap-index.xml');
+      const ms = Date.now() - t0;
+      assert.equal(res.status, 200);
+      assert.match(res.body, /sitemap-au-vic\.xml/);
+      assert.ok(ms < BUDGET_MS, `index during a rebuild answered in ${ms}ms (budget ${BUDGET_MS}ms)`);
+      await rebuild;
+    });
+
+    await t.test('every enabled country is warmed on boot, not only the default', async () => {
+      // Start from nothing at all (no memory, no saved copy) so the boot path
+      // has to warm each enabled country rather than load a ready file.
+      fs.rmSync(path.join(TMP, 'sitemap-cache'), { recursive: true, force: true });
+      sitemapCache.reset();
+      sitemapCache.start(); // boot: load (nothing) then rebuild EVERY country
+      await sitemapCache.warmAll(); // let the background warm finish
+      const ready = sitemapCache.readyCountries();
+      assert.ok(ready.includes('au'), `AU is warmed on boot (ready: ${ready.join(', ') || 'none'})`);
+      assert.ok(ready.includes('us'), `US is warmed on boot (ready: ${ready.join(', ') || 'none'})`);
+    });
   } finally {
     server.close();
   }

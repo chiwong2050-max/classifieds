@@ -110,6 +110,7 @@ const jsonld = require('../src/utils/jsonld');
 const importer = require('../scripts/import-areas');
 const enricher = require('../scripts/enrich-areas');
 const revalidate = require('../scripts/areas/revalidate');
+const sitemapCache = require('../src/utils/sitemapCache');
 const app = require('../src/server');
 
 test('area guards', async (t) => {
@@ -337,6 +338,9 @@ test('area guards', async (t) => {
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
         assert.equal(config.areaPages.indexing, true);
+        // Turning indexing on starts a background build (a new cache key); wait
+        // for it so the child sitemap has a ready copy to serve.
+        await sitemapCache.warmAll();
         // Area pages live in the capped per-state child sitemap.
         const { html } = await get('/sitemap-au-vic.xml');
         assert.match(html, /\/au\/vic\/bendigo\//, 'the rich page is listed');

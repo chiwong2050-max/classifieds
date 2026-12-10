@@ -49,6 +49,7 @@ const areas = require('../src/config/areas');
 const config = require('../src/config');
 const db = require('../src/db');
 const ads = require('../src/db/ads');
+const sitemapCache = require('../src/utils/sitemapCache');
 const { toFtsPhrase, toFtsAllWords } = require('../src/db/ftsQuery');
 const app = require('../src/server');
 
@@ -249,6 +250,8 @@ test('area pages', async (t) => {
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
         assert.equal(config.areaPages.indexing, true);
+        // Turning indexing on starts a background build; wait for it first.
+        await sitemapCache.warmAll();
         // Area pages live in the capped per-state child sitemaps.
         const { html } = await get('/sitemap-au-vic.xml');
         assert.match(html, /\/au\/vic\/bendigo\//);
@@ -273,6 +276,7 @@ test('area pages', async (t) => {
       try {
         // Rollout narrowed to au:vic -> the NSW rich page has no child sitemap.
         process.env.AREA_PAGES_ENABLED = 'au:vic';
+        await sitemapCache.warmAll(); // the rollout change starts a new build
         const restricted = await get('/sitemap-au-vic.xml');
         assert.equal(restricted.status, 200);
         assert.match(restricted.html, /\/au\/vic\/bendigo\//);
@@ -280,6 +284,7 @@ test('area pages', async (t) => {
 
         // Rollout opened to the whole country -> the NSW rich page appears.
         process.env.AREA_PAGES_ENABLED = 'au';
+        await sitemapCache.warmAll(); // another rollout change, another build
         const opened = await get('/sitemap-au-nsw.xml');
         assert.equal(opened.status, 200);
         assert.match(opened.html, /\/au\/nsw\/newcastle\//);
@@ -443,6 +448,9 @@ test('area pages', async (t) => {
 
       process.env.AREA_PAGES_INDEXING = 'true';
       try {
+        // Turning indexing on starts a background build (a new cache key); wait
+        // for it so the index has a ready copy to serve.
+        await sitemapCache.warmAll();
         const on = await get('/sitemap-index.xml');
         assert.match(on.html, /\/sitemap-au-vic\.xml/);
         assert.match(on.html, /\/sitemap-au-nsw\.xml/);
