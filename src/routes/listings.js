@@ -215,6 +215,14 @@ function buildHub(loc, query) {
  * page. Keeps filtering, pagination and metadata in one place.
  */
 function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
+  // Public location/category pages are cached at the edge for crawlers (and
+  // anyone else) so a burst of AI traffic is served from cache instead of the
+  // app, while the cache revalidates hourly in the background. The global
+  // search page is never cached (it is per-query and noindex).
+  if (!isSearch) {
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  }
+
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const sort = SORTS.includes(req.query.sort) ? req.query.sort : 'recent';
   const filters = {

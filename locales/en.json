@@ -755,6 +755,7 @@
   },
   "limits": {
     "browse": "Too many requests. Please slow down.",
+    "crawler": "Too many requests. Please wait a moment and try again.",
     "post": "You have reached the posting limit. Please try again later.",
     "action": "Too many submissions. Please try again shortly.",
     "adminLogin": "Too many login attempts. Please try again later."

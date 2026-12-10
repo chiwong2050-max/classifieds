@@ -13,7 +13,7 @@ const { t } = require('./config/i18n');
 const { localsMiddleware } = require('./middleware/locals');
 const { marketMiddleware, marketGate } = require('./middleware/market');
 const { countryRedirect } = require('./middleware/countryRedirect');
-const { browseLimiter } = require('./middleware/rateLimit');
+const { browseLimiter, crawlerLimiter } = require('./middleware/rateLimit');
 const { ensureUploadDir } = require('./services/images');
 const { expireDueAds, pruneExpiredTokens } = require('./db/ads');
 const db = require('./db');
@@ -130,6 +130,7 @@ app.use(localsMiddleware);
 // Registered-but-disabled markets show "coming soon"; reserved/unknown 404.
 // Placed after static assets so those pages still load their CSS/JS.
 app.use(marketGate);
+app.use(crawlerLimiter);
 app.use(browseLimiter);
 
 // --- Routes ----------------------------------------------------------------

@@ -130,19 +130,52 @@ function urlsetXml(urls) {
 
 module.exports = function seoRoutes(app) {
   // --- robots.txt ----------------------------------------------------------
+  // Everything public stays open, including the AI crawlers the brief names.
+  // The private pages, the search page, the API and every filter/sort/page
+  // parameter are kept out of the crawl so nobody wastes hits on thin or
+  // duplicate URLs. One shared ruleset is repeated for each named AI bot.
+  const PRIVATE_RULES = [
+    'Disallow: /admin',
+    'Disallow: /manage/',
+    'Disallow: /verify/',
+    'Disallow: /post/',
+    'Disallow: /my-list/',
+    'Disallow: /search',
+    'Disallow: /api/',
+    'Disallow: /*?sort=',
+    'Disallow: /*?q=',
+    'Disallow: /*?page=',
+    'Disallow: /*?tq=',
+    'Disallow: /*?letter=',
+    'Disallow: /*?hp=',
+    'Disallow: /*?priceMin=',
+    'Disallow: /*?priceMax=',
+    'Disallow: /*?ids=',
+  ];
+  const AI_CRAWLERS = [
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-Web',
+    'anthropic-ai',
+    'PerplexityBot',
+    'Applebot',
+    'Applebot-Extended',
+    'Google-Extended',
+    'CCBot',
+    'Amazonbot',
+    'Bytespider',
+    'PetalBot',
+  ];
+
   app.get('/robots.txt', (req, res) => {
-    const lines = [
-      'User-agent: *',
-      'Allow: /',
-      'Disallow: /admin',
-      'Disallow: /manage/',
-      'Disallow: /verify/',
-      'Disallow: /search',
-      'Disallow: /post/',
-      '',
-      `Sitemap: ${config.site.url}/sitemap-index.xml`,
-      '',
-    ];
+    const lines = ['User-agent: *', 'Allow: /', ...PRIVATE_RULES, ''];
+    // AI crawlers share one block: welcome on public pages, out of the same
+    // private, search, filter and sort URLs as everyone else.
+    for (const ua of AI_CRAWLERS) lines.push(`User-agent: ${ua}`);
+    lines.push('Allow: /', ...PRIVATE_RULES, '');
+    lines.push(`Sitemap: ${config.site.url}/sitemap-index.xml`, '');
     res.type('text/plain').send(lines.join('\n'));
   });
 

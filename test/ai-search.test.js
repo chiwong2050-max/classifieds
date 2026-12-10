@@ -7,8 +7,8 @@
  *   - the sitemap carries each page's *real* last-changed date, never a blanket
  *     "today", and ad-detail URLs live in a capped child sitemap referenced by
  *     /sitemap-index.xml (so no file approaches the 50,000-URL limit);
- *   - robots.txt stays simple (one `User-agent: *`, no per-bot groups) so the
- *     host can add its AI rules without a conflict;
+ *   - robots.txt welcomes the named AI crawlers on public pages while keeping
+ *     them (and everyone else) out of private, search, filter and sort URLs;
  *   - /llms.txt is plain text with a real name, summary and key-page links;
  *   - the home and hub pages show an "At a glance" block with true database
  *     counts and three related-question links;
@@ -174,13 +174,24 @@ test('AI-search discoverability', async (t) => {
     assert.match(index.body, /<loc>https:\/\/au\.listnear\.app\/sitemap-ads\.xml<\/loc>/);
   });
 
-  await t.test('robots.txt stays simple: one wildcard group, no per-bot rules', async () => {
+  await t.test('robots.txt allows AI crawlers but keeps them out of private and filter URLs', async () => {
     const { status, headers, body } = await get('/robots.txt');
     assert.equal(status, 200);
     assert.match(headers['content-type'], /text\/plain/);
     assert.match(body, /^User-agent: \*$/m);
-    // The host adds the AI rules; the app must not conflict with them.
-    assert.doesNotMatch(body, /GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|Claude-SearchBot|Applebot|Amazonbot|Google-Extended/);
+    // The AI crawlers the brief names are welcome on public pages.
+    assert.match(body, /^User-agent: GPTBot$/m);
+    assert.match(body, /^User-agent: OAI-SearchBot$/m);
+    assert.match(body, /^User-agent: ClaudeBot$/m);
+    assert.match(body, /^User-agent: PerplexityBot$/m);
+    assert.match(body, /^User-agent: Applebot$/m);
+    // ...but are kept out of the private pages, search, API and filter/sort.
+    assert.match(body, /^Disallow: \/search$/m);
+    assert.match(body, /^Disallow: \/api\/$/m);
+    assert.ok(body.includes('Disallow: /*?sort='), 'sort parameter is disallowed');
+    assert.ok(body.includes('Disallow: /*?q='), 'search parameter is disallowed');
+    assert.ok(body.includes('Disallow: /*?page='), 'page parameter is disallowed');
+    assert.match(body, /^Disallow: \/admin$/m);
     assert.match(body, /Sitemap: https:\/\/au\.listnear\.app\/sitemap-index\.xml/);
   });
 
