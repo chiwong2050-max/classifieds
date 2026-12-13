@@ -25,6 +25,22 @@
     <h2><%= t('legal.privacy.cookiesH') %></h2>
     <p><%= t('legal.privacy.cookiesBody') %></p>
 
+    <h2><%= t('legal.privacy.adsH') %></h2>
+    <p><%= t('legal.privacy.adsIntro') %></p>
+    <%- t('legal.privacy.adsVendorsBody') %>
+
+    <h3><%= t('legal.privacy.adsOptOutH') %></h3>
+    <%- t('legal.privacy.adsOptOutBody') %>
+    <p><%= t('legal.privacy.adsBrowserBody') %></p>
+
+    <h3><%= t('legal.privacy.adsCookiesListH') %></h3>
+    <%- t('legal.privacy.adsCookiesListBody') %>
+
+    <h3><%= t('legal.privacy.adsEeaH') %></h3>
+    <p><%= t('legal.privacy.adsEeaBody') %></p>
+
+    <p><%- t('legal.privacy.adsContact', { email: site.contactEmail, date: helpers.formatDate(new Date()) }) %></p>
+
     <p class="muted small"><%= t('legal.privacy.note') %></p>
   </article>
 </div>
