@@ -595,8 +595,7 @@
       "adsCookiesListBody": "<ul><li><strong>What we store on your device:</strong> your browser's local storage remembers settings such as your saved items, your text size and your market choice. One essential cookie keeps administrators signed in.</li><li><strong>Analytics:</strong> we use privacy-respecting, cookieless analytics (Cloudflare Web Analytics) to count visits and measure how quickly pages load. It does not use cookies and does not track you across other websites.</li><li><strong>Advertising:</strong> if ads are shown, Google and its partners may set cookies to personalise and measure ads, as described above.</li></ul>",
       "adsEeaH": "Visitors in the EEA, UK and Switzerland",
       "adsEeaBody": "Where the law requires it - for example in the European Economic Area, the United Kingdom and Switzerland - advertising and cookies are only used after you give your consent.",
-      "adsContact": "If you have questions about advertising or this policy, email <a href=\"mailto:{email}\">{email}</a> or visit our <a href=\"/contact/\">Contact page</a>. Last updated: {date}.",
-      "note": "This is a template policy provided for the demo build. Review it with a qualified professional before relying on it in production."
+      "adsContact": "If you have questions about advertising or this policy, email <a href=\"mailto:{email}\">{email}</a> or visit our <a href=\"/contact/\">Contact page</a>. Last updated: {date}."
     },
     "terms": {
       "title": "Terms of Use",
