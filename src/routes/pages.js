@@ -3,7 +3,8 @@
 const config = require('../config');
 const ads = require('../db/ads');
 const { LOCATIONS, locations } = require('../config/locations');
-const { websiteJsonLd, faqJsonLd, breadcrumbJsonLd } = require('../utils/jsonld');
+const { CATEGORIES } = require('../config/categories');
+const { websiteJsonLd, faqJsonLd, breadcrumbJsonLd, itemListJsonLd } = require('../utils/jsonld');
 const { adUrl, imageUrl, absolute } = require('../utils/urls');
 const siteStats = require('../utils/siteStats');
 const { buildGlance } = require('../utils/glance');
@@ -70,11 +71,29 @@ module.exports = function pageRoutes(app) {
 
   // --- Browse (full index) --------------------------------------------------
   app.get('/browse/', (req, res) => {
+    const country = config.site.country;
     const counts = ads.categoryCounts({});
+    const current = locations()[country];
+    // The same links the page renders: the main categories, then the states of
+    // this market. Region slugs come straight from the catalogue.
+    const links = CATEGORIES.map((c) => ({ name: c.name, url: absolute(`/${country}/${c.slug}/`) }));
+    if (current) {
+      for (const [slug, region] of Object.entries(current.regions)) {
+        links.push({ name: region.name, url: absolute(`/${country}/${slug}/`) });
+      }
+    }
+    const jsonLd = [
+      breadcrumbJsonLd([
+        { name: t('breadcrumb.home'), url: '/' },
+        { name: t('nav.browse'), url: '/browse/' },
+      ]),
+      itemListJsonLd(links, { name: t('browse.heading') }),
+    ];
     res.render('pages/browse', {
       title: t('browse.metaTitle'),
       metaDescription: t('browse.metaDescription', { siteName: config.site.name }),
       canonical: `${config.site.url}/browse/`,
+      jsonLd,
       counts,
     });
   });

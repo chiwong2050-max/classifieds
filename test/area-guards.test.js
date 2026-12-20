@@ -268,6 +268,13 @@ test('area guards', async (t) => {
     assert.match(withData, /3 ads right now/);
     assert.match(withData, /Bendigo is a city in Victoria\./);
     assert.doesNotMatch(withData, /Second/);
+    // A single ad is singular, never "1 ads".
+    const one = areaSeo.areaDescription({ town: 'Bendigo', state: 'Victoria', adCount: 1 });
+    assert.match(one, /1 ad right now/);
+    assert.doesNotMatch(one, /1 ads/);
+    const oneCat = areaSeo.categoryDescription({ category: 'Jobs', town: 'Bendigo', state: 'Victoria', adCount: 1, siteName: 'ListNear Australia' });
+    assert.match(oneCat, /1 ad right now/);
+    assert.doesNotMatch(oneCat, /1 ads/);
     // A long place shortens the title but keeps it under the hard maximum.
     const hub = areaSeo.hubTitle({ place: 'A Very Long Region Name That Runs On And On', siteName: 'ListNear' });
     assert.ok(hub.length <= areaSeo.TITLE_HARD_MAX);

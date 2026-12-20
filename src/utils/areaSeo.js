@@ -8,8 +8,9 @@
  *   - Category page: "{Category} in {Town}, {State} | {siteName}"
  *   - Hub title:     "Free local ads in {State or Country} | {siteName}"
  *   - Description:   "Post and browse free local ads in {place}." then, ONLY
- *                    when there are real ads, "{N} ads right now." then, when a
- *                    verified Wikipedia summary exists, its first sentence.
+ *                    when there are real ads, "{N} ads right now." ("1 ad right
+ *                    now." for a single one) then, when a verified Wikipedia
+ *                    summary exists, its first sentence.
  *
  * A description never says "0 ads" or "Browse 0 classified ads": a zero count
  * is simply left out. Titles stay short - the whole string is kept to a
@@ -88,10 +89,16 @@ function hubTitle({ place, siteName }) {
   return composeTitle('Free local ads in', place || '', siteName);
 }
 
+/** "1 ad right now." for a single ad, "N ads right now." otherwise. */
+function adsRightNow(count) {
+  const n = Number(count);
+  return `${n} ${n === 1 ? 'ad' : 'ads'} right now.`;
+}
+
 /** Lead + optional real ad count + optional verified summary sentence. */
 function buildDescription({ place, adCount, summary }) {
   let desc = `Post and browse free local ads in ${place}.`;
-  if (Number(adCount) > 0) desc += ` ${Number(adCount)} ads right now.`;
+  if (Number(adCount) > 0) desc += ` ${adsRightNow(adCount)}`;
   const sentence = firstSentence(summary);
   if (sentence) {
     const room = DESC_MAX - desc.length - 1;
@@ -107,7 +114,7 @@ function areaDescription({ town, state, adCount, summary }) {
 function categoryDescription({ category, town, state, country, adCount, siteName }) {
   const place = placeOf(town, state) || country || '';
   let desc = `Post and browse free ${String(category || '').toLowerCase()} ads in ${place}.`;
-  if (Number(adCount) > 0) desc += ` ${Number(adCount)} ads right now.`;
+  if (Number(adCount) > 0) desc += ` ${adsRightNow(adCount)}`;
   desc += ` Every ad is reviewed on ${siteName}.`;
   return desc.length > DESC_MAX ? trimWords(desc, DESC_MAX) : desc;
 }
