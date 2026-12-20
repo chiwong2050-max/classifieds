@@ -53,6 +53,7 @@ module.exports = function adRoutes(app) {
       canonical: absolute(expected),
       ogType: 'product',
       ogImage: images.length ? absolute(imageUrl(images[0].filename)) : undefined,
+      ogImageAlt: images.length ? t('ad.photoAlt', { index: 1, title: ad.title }) : res.locals.ogImageAlt,
       jsonLd: adJsonLd(ad, images),
       breadcrumbLd: breadcrumbJsonLd(crumbs),
       ad,

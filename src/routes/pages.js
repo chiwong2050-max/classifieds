@@ -3,7 +3,7 @@
 const config = require('../config');
 const ads = require('../db/ads');
 const { LOCATIONS, locations } = require('../config/locations');
-const { websiteJsonLd, faqJsonLd } = require('../utils/jsonld');
+const { websiteJsonLd, faqJsonLd, breadcrumbJsonLd } = require('../utils/jsonld');
 const { adUrl, imageUrl, absolute } = require('../utils/urls');
 const siteStats = require('../utils/siteStats');
 const { buildGlance } = require('../utils/glance');
@@ -160,7 +160,15 @@ module.exports = function pageRoutes(app) {
   const staticPages = {
     '/privacy/': { view: 'pages/privacy', title: () => t('legal.privacy.title'), desc: () => t('legal.privacy.metaDescription', { siteName: config.site.name }) },
     '/terms/': { view: 'pages/terms', title: () => t('legal.terms.title'), desc: () => t('legal.terms.metaDescription', { siteName: config.site.name }) },
-    '/safety/': { view: 'pages/safety', title: () => t('legal.safety.title'), desc: () => t('legal.safety.metaDescription', { siteName: config.site.name }) },
+    '/safety/': {
+      view: 'pages/safety',
+      title: () => t('legal.safety.title'),
+      desc: () => t('legal.safety.metaDescription', { siteName: config.site.name }),
+      jsonLd: () => breadcrumbJsonLd([
+        { name: t('breadcrumb.home'), url: '/' },
+        { name: t('legal.safety.title'), url: '/safety/' },
+      ]),
+    },
     '/about/': { view: 'pages/about', title: () => t('legal.about.title', { siteName: config.site.name }), desc: () => t('legal.about.metaDescription', { siteName: config.site.name }) },
     '/contact/': { view: 'pages/contact', title: () => t('legal.contact.title'), desc: () => t('legal.contact.metaDescription', { siteName: config.site.name }) },
   };
@@ -171,6 +179,7 @@ module.exports = function pageRoutes(app) {
         title: meta.title(),
         metaDescription: meta.desc(),
         canonical: `${config.site.url}${path}`,
+        jsonLd: meta.jsonLd ? meta.jsonLd() : null,
       });
     });
   }

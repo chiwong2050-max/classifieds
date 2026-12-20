@@ -464,6 +464,9 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   // Sharing image: the area's own verified Wikimedia photo when it has one,
   // otherwise the site-wide brand card (set by the locals middleware).
   const ogImage = (areaHub && areaHub.photo && areaHub.photo.url) || res.locals.ogImage;
+  const ogImageAlt = (areaHub && areaHub.photo)
+    ? t('area.photoAlt', { area: areaHub.name })
+    : res.locals.ogImageAlt;
 
   res.render('pages/listing', {
     title,
@@ -472,6 +475,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     robots,
     jsonLd,
     ogImage,
+    ogImageAlt,
     loc,
     crumbs,
     areaHub,

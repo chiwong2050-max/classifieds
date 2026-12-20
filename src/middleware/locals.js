@@ -50,6 +50,9 @@ function localsMiddleware(req, res, next) {
   // Sharing image. The brand card is the site-wide default; an area page may
   // override it with its own verified Wikimedia photo (see routes/listings.js).
   res.locals.ogImage = urls.absolute('/img/og-listnear.png');
+  // Alt text for the share image; routes that swap in a different image
+  // (an ad photo or an area's Wikimedia photo) override this too.
+  res.locals.ogImageAlt = t('common.ogImageAlt', { siteName: config.site.name });
   res.locals.jsonLd = null;
   res.locals.bodyClass = '';
   res.locals.flash = null;

@@ -3,7 +3,8 @@
     "search": "Search",
     "choose": "Choose…",
     "optional": "optional",
-    "and": "and"
+    "and": "and",
+    "ogImageAlt": "{siteName} - buy, sell, jobs, services and more near you."
   },
   "nav": {
     "home": "Home",
@@ -621,7 +622,7 @@
     },
     "safety": {
       "title": "Safety Tips",
-      "metaDescription": "Practical tips to stay safe when buying and selling on {siteName}.",
+      "metaDescription": "Practical tips for staying safe on {siteName}: meeting in person, secure payments, spotting scams, selling safely and what to do in an emergency.",
       "intro": "Buying and selling locally is usually friendly and safe. A few simple habits keep it that way.",
       "meetingH": "Meeting in person",
       "meetingBody": "<ul><li>Meet in a busy, well-lit public place during the day.</li><li>Take a friend or family member along.</li><li>Tell someone where you are going and when you expect to be back.</li><li>Trust your instincts — if something feels wrong, walk away.</li></ul>",
@@ -727,7 +728,7 @@
     "share": "Share",
     "shareList": "Share my list",
     "shareTitle": "My saved ads",
-    "shareMeta": "A shared list of saved ads on {siteName}.",
+    "shareMeta": "A shared list of saved ads on {siteName}. Open the list, browse each ad and save them all to your own device in one tap - no account needed.",
     "saveAll": "Save all to my list",
     "savedAll": "Saved to your list",
     "empty": "No saved ads yet. Tap Save on any ad to keep it here.",
