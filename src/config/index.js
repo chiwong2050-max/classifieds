@@ -113,21 +113,17 @@ const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 function formatDateTokens(date, pattern) {
   const day = date.getDate();
   const month = date.getMonth();
-  const replacements = [
-    ['MMMM', MONTHS_LONG[month]],
-    ['MMM', MONTHS_SHORT[month]],
-    ['YYYY', String(date.getFullYear())],
-    ['YY', String(date.getFullYear()).slice(-2)],
-    ['DD', String(day).padStart(2, '0')],
-    ['MM', String(month + 1).padStart(2, '0')],
-    ['D', String(day)],
-    ['M', String(month + 1)],
-  ];
-  let out = pattern;
-  for (const [token, value] of replacements) {
-    out = out.replace(new RegExp(token, 'g'), value);
-  }
-  return out;
+  const map = {
+    MMMM: MONTHS_LONG[month],
+    MMM: MONTHS_SHORT[month],
+    YYYY: String(date.getFullYear()),
+    YY: String(date.getFullYear()).slice(-2),
+    DD: String(day).padStart(2, '0'),
+    MM: String(month + 1).padStart(2, '0'),
+    D: String(day),
+    M: String(month + 1),
+  };
+  return pattern.replace(/MMMM|MMM|YYYY|YY|DD|MM|D|M/g, (token) => map[token]);
 }
 
 const config = {
