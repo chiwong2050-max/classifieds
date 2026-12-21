@@ -176,19 +176,13 @@ module.exports = function pageRoutes(app) {
   });
 
   // --- Static / legal pages -------------------------------------------------
+  // Every info page shows a visible "Home > page" breadcrumb, and the same
+  // trail is emitted as BreadcrumbList JSON-LD so the two always match.
   const staticPages = {
     '/privacy/': { view: 'pages/privacy', title: () => t('legal.privacy.title'), desc: () => t('legal.privacy.metaDescription', { siteName: config.site.name }) },
     '/terms/': { view: 'pages/terms', title: () => t('legal.terms.title'), desc: () => t('legal.terms.metaDescription', { siteName: config.site.name }) },
-    '/safety/': {
-      view: 'pages/safety',
-      title: () => t('legal.safety.title'),
-      desc: () => t('legal.safety.metaDescription', { siteName: config.site.name }),
-      jsonLd: () => breadcrumbJsonLd([
-        { name: t('breadcrumb.home'), url: '/' },
-        { name: t('legal.safety.title'), url: '/safety/' },
-      ]),
-    },
-    '/about/': { view: 'pages/about', title: () => t('legal.about.title', { siteName: config.site.name }), desc: () => t('legal.about.metaDescription', { siteName: config.site.name }) },
+    '/safety/': { view: 'pages/safety', title: () => t('legal.safety.title'), desc: () => t('legal.safety.metaDescription', { siteName: config.site.name }) },
+    '/about/': { view: 'pages/about', crumb: () => t('footer.about'), title: () => t('legal.about.title', { siteName: config.site.name }), desc: () => t('legal.about.metaDescription', { siteName: config.site.name }) },
     '/contact/': { view: 'pages/contact', title: () => t('legal.contact.title'), desc: () => t('legal.contact.metaDescription', { siteName: config.site.name }) },
   };
 
@@ -198,7 +192,10 @@ module.exports = function pageRoutes(app) {
         title: meta.title(),
         metaDescription: meta.desc(),
         canonical: `${config.site.url}${path}`,
-        jsonLd: meta.jsonLd ? meta.jsonLd() : null,
+        jsonLd: breadcrumbJsonLd([
+          { name: t('breadcrumb.home'), url: '/' },
+          { name: meta.crumb ? meta.crumb() : meta.title(), url: path },
+        ]),
       });
     });
   }

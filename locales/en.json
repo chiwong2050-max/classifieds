@@ -571,7 +571,7 @@
   "legal": {
     "privacy": {
       "title": "Privacy Policy",
-      "metaDescription": "How {siteName} collects, uses and protects your personal information.",
+      "metaDescription": "How {siteName} collects, uses and protects your personal information, including cookies, advertising and the choices you have.",
       "updated": "Last updated: {date}",
       "intro": "This policy explains what information {siteName} collects and how we use it. We aim to collect as little as possible.",
       "collectH": "What we collect",
@@ -653,7 +653,7 @@
     },
     "contact": {
       "title": "Contact",
-      "metaDescription": "Contact the {siteName} team.",
+      "metaDescription": "Contact {siteName} about an ad, a safety concern or site feedback - email our team and we aim to reply within a couple of days.",
       "intro": "We are happy to help with anything about posting, managing or reporting an ad.",
       "emailH": "Email us",
       "emailBody": "The fastest way to reach us is by email: <a href=\"mailto:{email}\">{email}</a>. We aim to reply within a couple of days.",
