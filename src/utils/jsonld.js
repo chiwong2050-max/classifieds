@@ -155,6 +155,23 @@ function placeJsonLd(area, { stateName = null, countryName = null } = {}) {
 }
 
 /**
+ * CollectionPage schema for a hub or list page (country, state, category). It
+ * names what the page is, next to the BreadcrumbList that says where it sits,
+ * so every public listing page carries page-type structured data. `url` is the
+ * page's absolute canonical URL.
+ */
+function collectionPageJsonLd({ name, description = null, url }) {
+  const block = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    url,
+  };
+  if (description) block.description = description;
+  return toSafeJson(block);
+}
+
+/**
  * ItemList schema for a page that lists real ads (e.g. the latest listings on
  * an area page). Built only from real rows; returns null when there are none,
  * so a page with no ads never claims a list.
@@ -183,5 +200,6 @@ module.exports = {
   adJsonLd,
   faqJsonLd,
   placeJsonLd,
+  collectionPageJsonLd,
   itemListJsonLd,
 };

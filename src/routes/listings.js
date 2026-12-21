@@ -6,7 +6,7 @@ const areas = require('../config/areas');
 const { CATEGORIES, getCategory, categoryName } = require('../config/categories');
 const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
 const { listingUrl, absolute, adUrl } = require('../utils/urls');
-const { breadcrumbJsonLd, placeJsonLd, itemListJsonLd } = require('../utils/jsonld');
+const { breadcrumbJsonLd, placeJsonLd, collectionPageJsonLd, itemListJsonLd } = require('../utils/jsonld');
 const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const areaSeo = require('../utils/areaSeo');
@@ -449,7 +449,9 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   }
 
   // BreadcrumbList always; a Place block on a town page (Country > State > Town)
-  // plus an ItemList only when the page actually shows real ads.
+  // plus an ItemList only when the page actually shows real ads. Every other
+  // public listing page (country, state, category) gets a CollectionPage, and a
+  // hub also lists the states/towns it indexes, so no page is breadcrumb-only.
   const jsonLd = [breadcrumbJsonLd(crumbs)];
   if (areaHub) {
     const place = placeJsonLd(areaHub, { stateName: loc.stateName, countryName: loc.countryName });
@@ -459,6 +461,17 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       { name: t('area.classifiedsTitle', { area: areaHub.name }) }
     );
     if (list) jsonLd.push(list);
+  } else if (!isSearch) {
+    jsonLd.push(collectionPageJsonLd({ name: title, description: metaDescription, url: canonical }));
+    if (hub) {
+      const entries = hub.kind === 'states'
+        ? hub.states.map((s) => ({ name: s.name, url: absolute(s.href) }))
+        : hub.towns.map((town) => ({ name: town.name, url: absolute(town.href) }));
+      const list = itemListJsonLd(entries, {
+        name: hub.kind === 'states' ? t('hub.statesTitle') : t('hub.townsTitle'),
+      });
+      if (list) jsonLd.push(list);
+    }
   }
 
   // Sharing image: the area's own verified Wikimedia photo when it has one,

@@ -368,6 +368,18 @@ test('area guards', async (t) => {
       // The search box carries a visible button and an AU example hint.
       assert.match(html, /<button class="btn btn-brand" type="submit">Search<\/button>/);
       assert.match(html, /Bendigo or 3550/);
+      // The hub keeps its BreadcrumbList and adds page-type structured data.
+      assert.match(html, /"@type":"BreadcrumbList"/);
+      assert.match(html, /"@type":"CollectionPage"/);
+      assert.match(html, /"@type":"ItemList"/);
+    });
+
+    await t.test('country hub: CollectionPage plus the states ItemList', async () => {
+      const { html } = await get('/au/');
+      assert.match(html, /"@type":"BreadcrumbList"/);
+      assert.match(html, /"@type":"CollectionPage"/);
+      assert.match(html, /"@type":"ItemList"/);
+      assert.match(html, /"@type":"ListItem"/);
     });
 
     await t.test('sitemap: a page that lost its summary is not listed', async () => {
