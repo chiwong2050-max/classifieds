@@ -4,13 +4,15 @@
  * Titles and meta descriptions for area, category, state and country pages.
  *
  * Everything is built from real data. The rules (from the site brief):
- *   - Area title:    "Free local ads in {Town}, {State} | {siteName}"
+ *   - Area title:    "{Town}, {ST} Classifieds - Free Local Ads | {siteName}"
  *   - Category page: "{Category} in {Town}, {State} | {siteName}"
  *   - Hub title:     "Free local ads in {State or Country} | {siteName}"
- *   - Description:   "Post and browse free local ads in {place}." then, ONLY
- *                    when there are real ads, "{N} ads right now." ("1 ad right
- *                    now." for a single one) then, when a verified Wikipedia
- *                    summary exists, its first sentence.
+ *   - Description:   "Post and browse free local ads and local classifieds in
+ *                    {place}." then, ONLY when there are real ads, "{N} ads
+ *                    right now." ("1 ad right now." for a single one) then,
+ *                    when a verified Wikipedia summary exists AND its first
+ *                    sentence fits whole, that sentence - never a fragment cut
+ *                    mid-phrase.
  *
  * A description never says "0 ads" or "Browse 0 classified ads": a zero count
  * is simply left out. Titles stay short - the whole string is kept to a
@@ -61,8 +63,29 @@ function placeOf(town, state) {
   return town || state || '';
 }
 
-function areaTitle({ town, state, siteName }) {
-  return composeTitle('Free local ads in', placeOf(town, state), siteName);
+/**
+ * A town page title that says what the page is:
+ *   "Bruthen, VIC Classifieds - Free Local Ads | ListNear Australia"
+ * The state code is only used when it really is a short code (VIC, NSW, CA),
+ * never a long region slug uppercased. The place is dropped, then trimmed, when
+ * the whole title would get too long.
+ */
+function areaTitle({ town, state, stateCode, siteName }) {
+  const name = collapse(town) || collapse(state);
+  const code = collapse(stateCode).toUpperCase();
+  const tail = siteName ? ` | ${collapse(siteName)}` : '';
+  const place = name && code && code.length <= 3 ? `${name}, ${code}` : name;
+  const leads = [
+    place && `${place} Classifieds - Free Local Ads`,
+    name && `${name} Classifieds - Free Local Ads`,
+    name && `${name} Classifieds`,
+  ].filter(Boolean);
+  for (const lead of leads) {
+    if (`${lead}${tail}`.length <= TITLE_TARGET) return `${lead}${tail}`;
+  }
+  // Last resort: trim the place so the whole title still stays short.
+  const suffix = ` Classifieds${tail}`;
+  return `${trimWords(name || 'Local', Math.max(1, TITLE_TARGET - suffix.length))}${suffix}`;
 }
 
 /**
@@ -95,16 +118,22 @@ function adsRightNow(count) {
   return `${n} ${n === 1 ? 'ad' : 'ads'} right now.`;
 }
 
-/** Lead + optional real ad count + optional verified summary sentence. */
+/**
+ * Lead + optional real ad count + optional verified summary sentence.
+ * The Wikipedia sentence is only added when it fits whole: a sentence cut at a
+ * word boundary can still stop mid-phrase ("...on the Great Alpine Road"), so
+ * an oversized one is left out instead.
+ */
 function buildDescription({ place, adCount, summary }) {
-  let desc = `Post and browse free local ads in ${place}.`;
+  let desc = `Post and browse free local ads and local classifieds in ${place}.`;
   if (Number(adCount) > 0) desc += ` ${adsRightNow(adCount)}`;
   const sentence = firstSentence(summary);
-  if (sentence) {
+  if (sentence && /[.!?]$/.test(sentence)) {
     const room = DESC_MAX - desc.length - 1;
-    if (room >= 24) desc += ` ${trimWords(sentence, room)}`;
+    if (sentence.length <= room) desc += ` ${sentence}`;
   }
-  return desc.length > DESC_MAX ? trimWords(desc, DESC_MAX) : desc;
+  if (desc.length > DESC_MAX) desc = trimWords(desc, DESC_MAX);
+  return /[.!?]$/.test(desc) ? desc : `${desc.replace(/[\s,;:-]+$/, '')}.`;
 }
 
 function areaDescription({ town, state, adCount, summary }) {

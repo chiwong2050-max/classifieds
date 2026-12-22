@@ -340,7 +340,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       title = areaSeo.categoryTitle({ category: catLabel, town: loc.cityName, state: loc.stateName, country: loc.countryName, siteName }) + pageLabel;
       metaDescription = areaSeo.categoryDescription({ category: catLabel, town: loc.cityName, state: loc.stateName, country: loc.countryName, adCount: total, siteName });
     } else if (loc.city) {
-      title = areaSeo.areaTitle({ town: loc.cityName, state: loc.stateName, siteName }) + pageLabel;
+      title = areaSeo.areaTitle({ town: loc.cityName, state: loc.stateName, stateCode: loc.state, siteName }) + pageLabel;
       metaDescription = areaSeo.areaDescription({
         town: loc.cityName,
         state: loc.stateName,

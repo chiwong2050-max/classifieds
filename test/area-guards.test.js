@@ -245,9 +245,9 @@ test('area guards', async (t) => {
   await t.test('titles stay short and descriptions never say "0 ads"', () => {
     const towns = ['Bendigo', 'Bonne-Terre-Sainte-Croix', 'Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson'];
     for (const town of towns) {
-      const title = areaSeo.areaTitle({ town, state: 'Victoria', siteName: 'ListNear Australia' });
+      const title = areaSeo.areaTitle({ town, state: 'Victoria', stateCode: 'vic', siteName: 'ListNear Australia' });
       assert.ok(title.length <= areaSeo.TITLE_HARD_MAX, `title too long: ${title}`);
-      assert.match(title, /^Free local ads in /);
+      assert.match(title, /Classifieds/);
       const cat = areaSeo.categoryTitle({ category: 'Jobs', town, state: 'Victoria', siteName: 'ListNear Australia' });
       assert.ok(cat.length <= areaSeo.TITLE_HARD_MAX, `category title too long: ${cat}`);
     }
@@ -275,6 +275,19 @@ test('area guards', async (t) => {
     const oneCat = areaSeo.categoryDescription({ category: 'Jobs', town: 'Bendigo', state: 'Victoria', adCount: 1, siteName: 'ListNear Australia' });
     assert.match(oneCat, /1 ad right now/);
     assert.doesNotMatch(oneCat, /1 ads/);
+    // The lead sentence carries both "local ads" and "local classifieds".
+    const lead = areaSeo.areaDescription({ town: 'Bruthen', state: 'Victoria', adCount: 0 });
+    assert.match(lead, /local ads and local classifieds/);
+    // A Wikipedia sentence that does not fit whole is left out, never cut mid-phrase.
+    const clean = areaSeo.areaDescription({
+      town: 'Bruthen',
+      state: 'Victoria',
+      adCount: 0,
+      summary: 'Bruthen is a town in the Shire of East Gippsland, Victoria, Australia, between Bairnsdale and Ensay on the Great Alpine Road.',
+    });
+    assert.ok(clean.length <= areaSeo.DESC_MAX);
+    assert.doesNotMatch(clean, /Great Alpine/);
+    assert.match(clean, /\.$/);
     // A long place shortens the title but keeps it under the hard maximum.
     const hub = areaSeo.hubTitle({ place: 'A Very Long Region Name That Runs On And On', siteName: 'ListNear' });
     assert.ok(hub.length <= areaSeo.TITLE_HARD_MAX);
