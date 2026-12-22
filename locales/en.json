@@ -117,7 +117,7 @@
     "countryPicker": "Choose your country",
     "browseByState": "Browse by state",
     "introText": "{siteName} is a free, family-safe local classifieds site for {countryName}. Post or find items for sale, jobs, services, vehicles, rentals and giveaways near you - every ad is reviewed by a person before it goes live, and there are no personals or adult categories.",
-    "metaTitle": "{siteName} - free local classifieds: buy, sell, jobs and services near you",
+    "metaTitle": "{siteName} - free local classifieds near you",
     "metaDescription": "{tagline} Browse jobs, cars, homes, services and more across {countryName}. No personals or adult content - every ad is reviewed."
   },
   "browse": {
