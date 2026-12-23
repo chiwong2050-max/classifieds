@@ -282,6 +282,22 @@ test('area blocks and the indexability rule', async (t) => {
     contact_email: 'seller@example.com',
   });
   ads.approveAd(id);
+  // A second real ad in a neighbouring town, so the "near me" counts on the
+  // Bendigo page and the state-wide fallback on an empty town can be tested.
+  const near = ads.createAd({
+    slug: 'castlemaine-books',
+    title: 'Box of books',
+    description: 'A box of paperback books in good condition.',
+    category: 'for-sale',
+    country: 'au',
+    state: 'vic',
+    city: 'castlemaine',
+    city_name: 'Castlemaine',
+    price_type: 'free',
+    contact_name: 'Test Seller',
+    contact_email: 'seller2@example.com',
+  });
+  ads.approveAd(near.id);
 
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -302,6 +318,10 @@ test('area blocks and the indexability rule', async (t) => {
       // already-linked nearby towns are not repeated.
       assert.match(html, /More suburbs in postcode 3550/);
       assert.match(html, /href="\/au\/vic\/toolleen\/"/);
+      // Nearby towns carry their live count, so "near me" leads somewhere real.
+      assert.match(html, /href="\/au\/vic\/castlemaine\/"[^<]*<\/a>[\s\S]{0,200}?1 listing/);
+      // A town that itself has ads never shows the state-wide fallback.
+      assert.doesNotMatch(html, /More in Victoria:/);
     });
 
     await t.test('area page answers local questions and carries matching FAQPage schema', async () => {
@@ -329,6 +349,9 @@ test('area blocks and the indexability rule', async (t) => {
       assert.match(html, /\/post\/\?country=au&amp;state=vic&amp;city=__other__&amp;city_other=Smalltown&amp;category=wanted/);
       // A way back up to the state hub.
       assert.match(html, /href="\/au\/vic\/"[^>]*>See all towns and suburbs in Victoria/);
+      // Nothing here or nearby: the measured state-wide count is the next step.
+      assert.match(html, /More in Victoria: 2 live ads/);
+      assert.match(html, /<a href="\/au\/vic\/">More in Victoria: 2 live ads<\/a>/);
       // No postcode known -> no postcode section, never an empty heading.
       assert.doesNotMatch(html, /More suburbs in postcode/);
     });

@@ -103,6 +103,9 @@
       <% if (typeof widen !== 'undefined' && widen) { %>
         <p class="mt-2 mb-0"><a href="<%= widen.href %>"><%= tp('listing.widenSearch', widen.total, { place: widen.place }) %></a></p>
       <% } %>
+      <% if (typeof areaBlocks !== 'undefined' && areaBlocks && areaBlocks.stateAds > 0 && areaBlocks.stateHref) { %>
+        <p class="mt-2 mb-0"><a href="<%= areaBlocks.stateHref %>"><%= tp('listing.moreInState', areaBlocks.stateAds, { state: loc.stateName }) %></a></p>
+      <% } %>
       <% if (typeof wantedHref !== 'undefined' && wantedHref && loc.category !== 'wanted') { %>
         <p class="mt-4 mb-0"><a class="btn btn-outline" href="<%= wantedHref %>"><%= t('listing.wantedCta') %></a></p>
         <p class="small muted mt-2 mb-0"><%= t('listing.wantedHint') %></p>
@@ -137,7 +140,7 @@
       <h2 class="small muted"><%= t('listing.nearbyCities') %></h2>
       <div class="pill-row">
         <% siblingCities.forEach(function (c) { %>
-          <a class="pill" href="<%= urls.listingUrl({ country: loc.country, state: loc.state, city: c.slug, category: loc.category }) %>"><%= c.name %></a>
+          <a class="pill" href="<%= urls.listingUrl({ country: loc.country, state: loc.state, city: c.slug, category: loc.category }) %>"><%= c.name %><% if (c.count) { %> (<%= c.count %>)<% } %></a>
         <% }); %>
       </div>
     </section>

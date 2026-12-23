@@ -320,10 +320,15 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   // Keep the loader's own area (with its real nearby slugs) for the facts and
   // the indexability decision; the view copy below only decorates the links.
   const rawArea = areaHub;
+  // One aggregate ad-count query for the whole country, reused by the facts,
+  // the nearby-town counts and the empty-town fallback below. Only area pages
+  // need it, so plain country/state/category pages never pay for it.
+  const areaCtx = rawArea ? areaIndex.buildContext(loc.country) : null;
   if (areaHub) {
     // Link a nearby area only when it actually has a page (a seeded city or an
     // area file), so we never render a link that 404s. The current area is
-    // never listed as one of its own neighbours.
+    // never listed as one of its own neighbours. Its live ad count says which
+    // neighbours are worth a visit ("near me"), and a zero count is omitted.
     areaHub = {
       ...areaHub,
       nearby: areaHub.nearby
@@ -332,6 +337,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
           name: n.name,
           slug: n.slug,
           km: n.km,
+          count: areaCtx ? areaCtx.adsFor(loc.state, n.slug) : 0,
           href: getCity(loc.country, loc.state, n.slug) || areas.loadArea(loc.country, loc.state, n.slug)
             ? listingUrl({ country: loc.country, state: loc.state, city: n.slug })
             : null,
@@ -449,6 +455,9 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     ? countryObj.regions[loc.state].cities
         .map((name) => ({ slug: slugify(name), name }))
         .filter((c) => c.slug !== loc.city)
+        // A live count turns a plain city link into a real "where are the ads"
+        // answer; zero is left out in the view rather than written.
+        .map((c) => ({ ...c, count: areaCtx ? areaCtx.adsFor(loc.state, c.slug) : 0 }))
     : [];
 
   // "At a glance" (indexable hub pages only): a few short, true facts plus
@@ -477,7 +486,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   // Both are hidden entirely when they would be empty.
   let areaBlocks = null;
   if (rawArea) {
-    const facts = areaIndex.factsFor(rawArea);
+    const facts = areaIndex.factsFor(rawArea, areaCtx);
     const adsHere = total; // this page is never a category page (see rawArea)
     const adsNearby = Math.max(0, facts.liveAds - adsHere);
     const info = areaInfo.buildAreaInfo(
@@ -491,6 +500,14 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       { t, tp }
     );
     const popular = areaInfo.buildPopular(rawArea, categoryCounts);
+    const fallbackTowns = popular.length ? [] : areaInfo.nearestTownsWithAds(rawArea, areaCtx, 8);
+    // Nothing in this town or its neighbours: the state hub is the real next
+    // step. Only shown with a measured count of ads elsewhere in the state,
+    // and only on an unfiltered page (a keyword/filter miss has its own path).
+    const unfiltered = !filters.q && filters.priceMin == null && filters.priceMax == null;
+    const stateAds = !total && !fallbackTowns.length && unfiltered
+      ? siteStats.locationStats({ country: loc.country, state: loc.state }).listings
+      : 0;
     areaBlocks = {
       facts: info.facts,
       popular,
@@ -505,7 +522,9 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
         },
         { t, tp }
       ),
-      fallbackTowns: popular.length ? [] : areaInfo.nearestTownsWithAds(rawArea, null, 8),
+      fallbackTowns,
+      stateAds,
+      stateHref: loc.state ? listingUrl({ country: loc.country, state: loc.state }) : null,
       postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}`,
     };
   }

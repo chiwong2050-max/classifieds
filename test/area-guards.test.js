@@ -278,6 +278,7 @@ test('area guards', async (t) => {
     // The lead sentence carries both "local ads" and "local classifieds".
     const lead = areaSeo.areaDescription({ town: 'Bruthen', state: 'Victoria', adCount: 0 });
     assert.match(lead, /local ads and local classifieds/);
+    assert.match(lead, /near you in Bruthen, Victoria/);
     // A Wikipedia sentence that does not fit whole is left out, never cut mid-phrase.
     const clean = areaSeo.areaDescription({
       town: 'Bruthen',

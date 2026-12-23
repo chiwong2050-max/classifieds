@@ -13,6 +13,7 @@
           <li>
             <% if (n.href) { %><a href="<%= n.href %>"><%= n.name %></a><% } else { %><%= n.name %><% } %>
             <% if (n.km !== null && n.km !== undefined) { %> <span class="muted small"><%= t('area.nearbyKm', { km: n.km }) %></span><% } %>
+            <% if (n.count && n.href) { %> <span class="muted small">&middot; <%= tp('listing.count', n.count) %></span><% } %>
           </li>
         <% }); %>
       </ul>

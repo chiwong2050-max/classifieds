@@ -132,7 +132,9 @@ function buildDescription({ place, adCount, summary, postcode }) {
   // The postcode is real, guarded data and helps a suburb query; it is only
   // added when the caller actually knows it.
   const where = postcode ? `${place} (postcode ${postcode})` : place;
-  let desc = `Post and browse free local ads and local classifieds in ${where}.`;
+  // "near you" matches the local intent of a town query ("carlisle near me")
+  // without stuffing the exact phrase, and stays true for every area page.
+  let desc = `Post and browse free local ads and local classifieds near you in ${where}.`;
   if (Number(adCount) > 0) desc += ` ${adsRightNow(adCount)}`;
   const sentence = firstSentence(summary);
   if (sentence && /[.!?]$/.test(sentence)) {

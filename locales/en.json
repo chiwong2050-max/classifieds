@@ -273,6 +273,10 @@
       "one": "Search wider: {count} matching ad in {place}",
       "other": "Search wider: {count} matching ads in {place}"
     },
+    "moreInState": {
+      "one": "More in {state}: {count} live ad",
+      "other": "More in {state}: {count} live ads"
+    },
     "emptyIdeasTitle": "Not sure what to post? Try something like:",
     "ideas": {
       "default": {
