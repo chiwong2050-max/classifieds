@@ -7,7 +7,7 @@ const { CATEGORIES, getCategory, categoryName } = require('../config/categories'
 const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
 const { listingUrl, absolute, adUrl } = require('../utils/urls');
 const { breadcrumbJsonLd, placeJsonLd, collectionPageJsonLd, itemListJsonLd, faqJsonLd } = require('../utils/jsonld');
-const { normalize: normName, similarity } = require('../utils/fuzzy');
+const { normalize: normName, similarity, closestMatch } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const areaSeo = require('../utils/areaSeo');
 const areaIndex = require('../utils/areaIndex');
@@ -24,6 +24,8 @@ const SORTS = ['recent', 'nearest', 'newest', 'a-z', 'price-asc', 'price-desc'];
 // Town/suburb index pagination (country/state hub pages).
 const HUB_PER_PAGE = 60;
 const HUB_MATCH_MIN = 0.8;
+// Confidence needed before a misspelled town URL is corrected.
+const TOWN_MATCH_MIN = 0.8;
 
 function toCents(dollars) {
   if (dollars === undefined || dollars === null || dollars === '') return null;
@@ -208,6 +210,38 @@ function buildHub(loc, query) {
     totalPages,
     baseUrl: listingUrl(loc),
   };
+}
+
+/**
+ * The real path for a misspelled town URL, or null.
+ *
+ * A long-tail search can spell a suburb differently from the data ("dickie
+ * beach" for Dicky Beach), and the misspelled URL would otherwise be a 404.
+ * We only correct it when the closest real town is a confident, unambiguous
+ * match and that town actually has a page, so a 301 can never point at
+ * another dead end. The category segment is kept only when it is real.
+ */
+function correctTownPath(segments) {
+  if (!Array.isArray(segments) || segments.length < 3 || segments.length > 4) return null;
+  const [country, state, citySegment, categorySegment] = segments;
+  if (!getCountry(country) || !getState(country, state)) return null;
+  // An exact category is a real page, not a misspelled town.
+  if (getCategory(citySegment)) return null;
+  let category = null;
+  if (categorySegment) {
+    category = getCategory(categorySegment);
+    if (!category) return null;
+  }
+  const match = closestMatch(citySegment, stateTowns(country, state), {
+    minScore: TOWN_MATCH_MIN,
+    key: (town) => town.name,
+  });
+  if (!match) return null;
+  const town = match.item;
+  if (town.slug === citySegment) return null;
+  // Never redirect to a page that would itself be a 404.
+  if (!getCity(country, state, town.slug) && !areas.loadArea(country, state, town.slug)) return null;
+  return listingUrl({ country, state, city: town.slug, category: category ? category.slug : null });
 }
 
 /**
@@ -529,8 +563,20 @@ module.exports = function listingRoutes(app) {
   app.get('/:a/:b?/:c?/:d?', (req, res, next) => {
     const segments = [req.params.a, req.params.b, req.params.c, req.params.d].filter(Boolean);
     const loc = resolveLocation(segments);
-    if (!loc) return next(); // fall through to 404
+    if (!loc) {
+      // A misspelled town URL ("dickie-beach") 301s once to the real page
+      // instead of 404ing; query filters are kept.
+      const corrected = correctTownPath(segments);
+      if (corrected) {
+        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+        return res.redirect(301, `${corrected}${qs}`);
+      }
+      return next(); // fall through to 404
+    }
 
     renderListing(req, res, { loc, baseUrl: listingUrl(loc) });
   });
 };
+
+// Exposed for the unit test: the town-URL correction is pure route logic.
+module.exports.correctTownPath = correctTownPath;

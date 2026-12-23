@@ -59,4 +59,38 @@ function similarity(a, b) {
   return 1 - levenshtein(s, t) / max;
 }
 
-module.exports = { normalize, levenshtein, similarity };
+/**
+ * The single closest item to `query`, or null when nothing is close enough.
+ *
+ * Used to turn a misspelled URL segment ("dickie-beach") into the real one
+ * ("dicky-beach"). `key` reads the comparable string from each item. A tie
+ * between two different items is treated as no match - guessing between two
+ * real places would send the visitor to the wrong page.
+ *
+ * @param {string} query raw user input
+ * @param {Array} items candidates (strings, or objects read through `key`)
+ * @param {{minScore?: number, key?: (item: any) => string}} [options]
+ * @returns {{item: any, score: number} | null}
+ */
+function closestMatch(query, items, { minScore = 0.8, key = (item) => item } = {}) {
+  const q = normalize(query);
+  if (!q || !Array.isArray(items)) return null;
+
+  let best = null;
+  let bestScore = 0;
+  let ambiguous = false;
+  for (const item of items) {
+    const score = similarity(q, normalize(key(item)));
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+      ambiguous = false;
+    } else if (best !== null && score === bestScore && key(item) !== key(best)) {
+      ambiguous = true;
+    }
+  }
+  if (best === null || ambiguous || bestScore < minScore) return null;
+  return { item: best, score: bestScore };
+}
+
+module.exports = { normalize, levenshtein, similarity, closestMatch };
