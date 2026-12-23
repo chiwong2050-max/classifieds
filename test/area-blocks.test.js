@@ -64,10 +64,16 @@ writeArea('au', 'vic', 'bendigo', {
 });
 writeArea('au', 'vic', 'castlemaine', { name: 'Castlemaine', state: 'vic', country: 'au' });
 writeArea('au', 'vic', 'kyneton', { name: 'Kyneton', state: 'vic', country: 'au' });
+writeArea('au', 'vic', 'toolleen', { name: 'Toolleen', state: 'vic', country: 'au' });
 writeArea('au', 'vic', 'smalltown', { name: 'Smalltown' });
 fs.writeFileSync(
   path.join(AREAS_TMP, 'au', 'vic', '_index.json'),
-  JSON.stringify([{ slug: 'bendigo', name: 'Bendigo', population: 99122, postcode: '3550' }])
+  JSON.stringify([
+    { slug: 'bendigo', name: 'Bendigo', population: 99122, postcode: '3550' },
+    { slug: 'kyneton', name: 'Kyneton', population: 2000, postcode: '3550' },
+    { slug: 'castlemaine', name: 'Castlemaine', population: 1000, postcode: '3550' },
+    { slug: 'toolleen', name: 'Toolleen', population: 400, postcode: '3550' },
+  ])
 );
 
 // US: sacramento qualifies via businesses; tiny has only a summary.
@@ -209,6 +215,28 @@ test('area blocks and the indexability rule', async (t) => {
     assert.doesNotMatch(empty.map((f) => f.answer).join(' '), /postcode/);
   });
 
+  await t.test('towns sharing a postcode are listed once, biggest first, only with a page', () => {
+    const bendigo = areas.loadArea('au', 'vic', 'bendigo');
+    // Nearby towns are already linked above, so they are not repeated here.
+    const towns = areaInfo.townsInPostcode(bendigo, '3550');
+    assert.deepEqual(towns.map((x) => x.slug), ['toolleen']);
+    // Without a nearby list every matching town returns, biggest first.
+    const all = areaInfo.townsInPostcode({ ...bendigo, nearby: [] }, '3550');
+    assert.deepEqual(all.map((x) => x.slug), ['kyneton', 'castlemaine', 'toolleen']);
+    assert.equal(all[0].href, '/au/vic/kyneton/');
+    // No postcode / no match -> nothing, never a guessed link.
+    assert.deepEqual(areaInfo.townsInPostcode(bendigo, null), []);
+    assert.deepEqual(areaInfo.townsInPostcode(bendigo, '9999'), []);
+  });
+
+  await t.test('the region links only to a real town page', () => {
+    assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic', lga: 'Castlemaine' }), '/au/vic/castlemaine/');
+    assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic', lga: 'City of Greater Bendigo' }), null);
+    assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic' }), null);
+    // A town named after its own LGA never links to itself.
+    assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic', slug: 'castlemaine', lga: 'Castlemaine' }), null);
+  });
+
   await t.test('nearestTownsWithAds returns only neighbours that do have ads', () => {
     const bendigo = areas.loadArea('au', 'vic', 'bendigo');
     const ctx = { adsFor: (state, city) => (city === 'castlemaine' ? 2 : 0) };
@@ -234,7 +262,7 @@ test('area blocks and the indexability rule', async (t) => {
     }
     // eslint-disable-next-line no-console
     console.log(`[area-blocks] indexable areas: ${JSON.stringify(tally)}`);
-    assert.deepEqual(tally.au, { yes: 1, no: 3 });
+    assert.deepEqual(tally.au, { yes: 1, no: 4 });
     assert.deepEqual(tally.us, { yes: 1, no: 1 });
   });
 
@@ -270,6 +298,10 @@ test('area blocks and the indexability rule', async (t) => {
       assert.match(html, /Postcode 3550/);
       assert.match(html, /Popular right now in Bendigo/);
       assert.match(html, /\/au\/vic\/bendigo\/for-sale\//);
+      // Postcode neighbours are real index entries with a working page, and
+      // already-linked nearby towns are not repeated.
+      assert.match(html, /More suburbs in postcode 3550/);
+      assert.match(html, /href="\/au\/vic\/toolleen\/"/);
     });
 
     await t.test('area page answers local questions and carries matching FAQPage schema', async () => {
@@ -297,6 +329,8 @@ test('area blocks and the indexability rule', async (t) => {
       assert.match(html, /\/post\/\?country=au&amp;state=vic&amp;city=__other__&amp;city_other=Smalltown&amp;category=wanted/);
       // A way back up to the state hub.
       assert.match(html, /href="\/au\/vic\/"[^>]*>See all towns and suburbs in Victoria/);
+      // No postcode known -> no postcode section, never an empty heading.
+      assert.doesNotMatch(html, /More suburbs in postcode/);
     });
 
     await t.test('a keyword search with no town match offers the wider real search', async () => {

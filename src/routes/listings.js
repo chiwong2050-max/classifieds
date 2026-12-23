@@ -346,6 +346,18 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     : null;
   const areaPostcode = areaIndexEntry ? areaIndexEntry.postcode : null;
 
+  // Decorate the area with the links that are real for THIS place: the local
+  // government area's own page when it exists, and the other suburbs sharing
+  // the postcode (read from the same light state index as the postcode above).
+  if (areaHub) {
+    areaHub = {
+      ...areaHub,
+      postcode: areaPostcode,
+      regionHref: areaInfo.regionHref(areaHub),
+      postcodeTowns: areaInfo.townsInPostcode(areaHub, areaPostcode),
+    };
+  }
+
   // Country/state hub index (states list, or towns A-Z with search).
   const hub = !isSearch ? buildHub(loc, req.query) : null;
 

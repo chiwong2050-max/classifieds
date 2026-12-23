@@ -167,6 +167,7 @@
     "populationYear": "Population {value} ({year})",
     "nearby": "Nearby towns and suburbs",
     "nearbyKm": "{km} km",
+    "postcodeTowns": "More suburbs in postcode {postcode}",
     "places": "Local places",
     "businesses": "Local businesses",
     "freeAdsTitle": "Free local ads in {area}",

@@ -20,7 +20,7 @@ const config = require('../config');
 const ads = require('../db/ads');
 const areas = require('../config/areas');
 const { getCategory } = require('../config/categories');
-const { getCity } = require('../config/locations');
+const { getCity, slugify } = require('../config/locations');
 
 const num = (n) => {
   try {
@@ -188,4 +188,55 @@ function nearestTownsWithAds(area, ctx = null, limit = 8) {
   return out;
 }
 
-module.exports = { buildAreaInfo, buildAreaFaq, buildPopular, nearestTownsWithAds, nearestTown };
+/**
+ * The other towns and suburbs that share this area's postcode, biggest first,
+ * from the light per-state index. Only entries with a real page are returned
+ * (so a link never 404s), and towns already listed as nearby are left out to
+ * keep the page from repeating the same links twice.
+ * @returns {Array<{name:string, slug:string, href:string}>}
+ */
+function townsInPostcode(area, postcode, limit = 12) {
+  if (!area || !postcode) return [];
+  const seen = new Set([area.slug]);
+  for (const near of area.nearby || []) {
+    if (near && near.slug) seen.add(near.slug);
+  }
+  const entries = areas
+    .stateIndex(area.country, area.state)
+    .filter((e) => e && e.slug && e.name && e.postcode === postcode && !seen.has(e.slug))
+    .sort((a, b) => (b.population || 0) - (a.population || 0) || a.name.localeCompare(b.name));
+  const out = [];
+  for (const entry of entries) {
+    if (seen.has(entry.slug)) continue;
+    seen.add(entry.slug);
+    const href = townHref(area.country, area.state, entry.slug);
+    if (!href) continue;
+    out.push({ name: entry.name, slug: entry.slug, href });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/**
+ * The local government area's own page when the LGA (or US county) name is
+ * also a real town page ("Armadale" -> /au/wa/armadale/). Null otherwise, so
+ * the region stays plain text instead of becoming a dead link.
+ */
+function regionHref(area) {
+  const name = area && (area.lga || area.county);
+  if (!name) return null;
+  const slug = slugify(name);
+  // A town named after its own LGA (Armadale) must not link to itself.
+  if (!slug || slug === area.slug) return null;
+  return townHref(area.country, area.state, slug);
+}
+
+module.exports = {
+  buildAreaInfo,
+  buildAreaFaq,
+  buildPopular,
+  nearestTownsWithAds,
+  nearestTown,
+  townsInPostcode,
+  regionHref,
+};

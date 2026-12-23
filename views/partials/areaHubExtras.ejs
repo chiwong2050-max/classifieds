@@ -45,6 +45,18 @@
   <% } %>
 <% } %>
 
+<%# Other suburbs sharing this postcode: real index entries with a working page. %>
+<% if (area.postcode && area.postcodeTowns && area.postcodeTowns.length) { %>
+  <section class="section area-block">
+    <h2 class="small muted"><%= t('area.postcodeTowns', { postcode: area.postcode }) %></h2>
+    <ul class="area-list area-inline">
+      <% area.postcodeTowns.forEach(function (n) { %>
+        <li><a href="<%= n.href %>"><%= n.name %></a></li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
 <%# Up to the parent hub: the state page lists every town and suburb. %>
 <% if (typeof stateHref !== 'undefined' && stateHref && stateName) { %>
   <p class="small area-more"><a href="<%= stateHref %>"><%= t('area.allTownsIn', { state: stateName }) %></a></p>

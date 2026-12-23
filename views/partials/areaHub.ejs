@@ -15,7 +15,11 @@
     ? t('area.freeAdsTitleState', { area: area.name, state: loc.stateName })
     : t('area.freeAdsTitle', { area: area.name }) %></h1>
   <% var areaRegion = area.lga || area.county; %>
-  <% if (areaRegion) { %><p class="muted area-meta"><%= areaRegion %></p><% } %>
+  <% if (areaRegion) { %>
+    <p class="muted area-meta">
+      <% if (area.regionHref) { %><a href="<%= area.regionHref %>"><%= areaRegion %></a><% } else { %><%= areaRegion %><% } %>
+    </p>
+  <% } %>
 
   <% if (area.wiki) { %>
     <p class="area-intro"><%= area.wiki.extract %></p>
