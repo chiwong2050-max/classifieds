@@ -482,8 +482,17 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     areaBlocks = {
       facts: info.facts,
       popular,
-      // Answered from this area's own data (count, postcode, neighbours).
-      faq: areaInfo.buildAreaFaq({ area: rawArea, postcode: areaPostcode, adsHere }, { t, tp }),
+      // Answered from this area's own data (place, count, postcode, neighbours).
+      faq: areaInfo.buildAreaFaq(
+        {
+          area: rawArea,
+          postcode: areaPostcode,
+          adsHere,
+          stateName: loc.stateName,
+          countryName: loc.countryName,
+        },
+        { t, tp }
+      ),
       fallbackTowns: popular.length ? [] : areaInfo.nearestTownsWithAds(rawArea, null, 8),
       postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}`,
     };

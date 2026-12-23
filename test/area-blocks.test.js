@@ -169,19 +169,29 @@ test('area blocks and the indexability rule', async (t) => {
   await t.test('buildAreaFaq answers only from stored data', () => {
     const bendigo = areas.loadArea('au', 'vic', 'bendigo');
     const faq = areaInfo.buildAreaFaq(
-      { area: bendigo, postcode: '3550', adsHere: 2 },
+      { area: bendigo, postcode: '3550', adsHere: 2, stateName: 'Victoria', countryName: 'Australia' },
       { t: i18nT, tp: i18nTp }
     );
-    assert.equal(faq.length, 4, 'count, postcode, nearby, how to post');
+    assert.equal(faq.length, 4, 'where, count, nearby, how to post');
     const text = faq.map((f) => `${f.question} ${f.answer}`).join(' | ');
+    // The place query is answered first, from real names plus the postcode.
+    assert.match(text, /Where is Bendigo\?/);
+    assert.match(text, /Bendigo is in Victoria, Australia, postcode 3550\./);
     assert.match(text, /2 live ads in Bendigo/);
-    assert.match(text, /postcode 3550/);
     assert.match(text, /Castlemaine \(38 km\)/);
     assert.match(text, /Kyneton \(60 km\)/, 'the closest distance is used');
     assert.doesNotMatch(text, /Kyneton \(65 km\)/);
     assert.match(text, /Post an ad button/);
 
-    // No postcode and no neighbours: those questions are left out, never faked.
+    // No state/country: the postcode question stands alone instead.
+    const noPlace = areaInfo.buildAreaFaq(
+      { area: bendigo, postcode: '3550', adsHere: 0 },
+      { t: i18nT, tp: i18nTp }
+    );
+    assert.match(noPlace[0].question, /What is the postcode for Bendigo\?/);
+
+    // No postcode, no place and no neighbours: those questions are left out,
+    // never faked.
     const empty = areaInfo.buildAreaFaq(
       { area: { name: 'Smalltown', slug: 'smalltown', nearby: [] }, postcode: null, adsHere: 0 },
       { t: i18nT, tp: i18nTp }
@@ -257,19 +267,23 @@ test('area blocks and the indexability rule', async (t) => {
     await t.test('area page answers local questions and carries matching FAQPage schema', async () => {
       const { html } = await get('/au/vic/bendigo/');
       assert.match(html, /Local questions/);
-      assert.match(html, /What is the postcode for Bendigo\?/);
-      assert.match(html, /Bendigo is in postcode 3550\./);
+      assert.match(html, /Where is Bendigo\?/);
+      assert.match(html, /Bendigo is in Victoria, Australia, postcode 3550\./);
       assert.match(html, /"@type":"FAQPage"/);
       // The visible question is the same string as the schema's.
-      assert.match(html, /"name":"What is the postcode for Bendigo\?"/);
+      assert.match(html, /"name":"Where is Bendigo\?"/);
     });
 
     await t.test('empty town shows "be the first", never an empty Popular block', async () => {
       const { html } = await get('/au/vic/smalltown/');
       assert.match(html, /Be the first to post a free ad in Smalltown/);
+      // The empty state names the town, not the whole country.
+      assert.match(html, /Be the first to post in Smalltown - it&#39;s free/);
       assert.doesNotMatch(html, /Popular right now in Smalltown/);
       // The prefilled post button is present.
       assert.match(html, /\/post\/\?country=au&amp;state=vic&amp;city=smalltown/);
+      // A way back up to the state hub.
+      assert.match(html, /href="\/au\/vic\/"[^>]*>See all towns and suburbs in Victoria/);
     });
 
     await t.test('category page: unique title, intro, sort options, noindex at 0 ads', async () => {

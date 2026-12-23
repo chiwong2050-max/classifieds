@@ -70,16 +70,36 @@ function buildAreaInfo({ area, stateName, adsHere, adsNearby, postcode }, { t, t
 }
 
 /**
- * Short FAQs for one area, answered only from stored data: the live ad count,
- * the guarded postcode, the nearest suburbs with their real distances, and how
- * posting works. Nothing is invented - a question whose data is missing is
- * simply left out, so an area with no postcode/nearby list gets fewer items.
+ * Short FAQs for one area, answered only from stored data: where the town is
+ * (state, country, guarded postcode), the live ad count, the nearest suburbs
+ * with their real distances, and how posting works. Nothing is invented - a
+ * question whose data is missing is simply left out, so an area with no
+ * postcode/nearby list gets fewer items.
  * @returns {Array<{question:string, answer:string}>} at most four items.
  */
-function buildAreaFaq({ area, postcode, adsHere }, { t, tp }) {
+function buildAreaFaq({ area, postcode, adsHere, stateName, countryName }, { t, tp }) {
   if (!area) return [];
   const items = [];
   const count = Number(adsHere) || 0;
+
+  // "Where is {area}?" is the place query a visitor actually types
+  // ("bayles victoria australia"), answered from the real state/country names
+  // and the guarded postcode. Without a state/country the postcode question
+  // stands alone instead.
+  const where = [stateName, countryName].filter(Boolean).join(', ');
+  if (where) {
+    items.push({
+      question: t('areaFaq.qWhere', { area: area.name }),
+      answer: postcode
+        ? t('areaFaq.aWherePostcode', { area: area.name, where, postcode })
+        : t('areaFaq.aWhere', { area: area.name, where }),
+    });
+  } else if (postcode) {
+    items.push({
+      question: t('areaFaq.qPostcode', { area: area.name }),
+      answer: t('areaFaq.aPostcode', { area: area.name, postcode }),
+    });
+  }
 
   items.push({
     question: t('areaFaq.qAds', { area: area.name }),
@@ -87,13 +107,6 @@ function buildAreaFaq({ area, postcode, adsHere }, { t, tp }) {
       ? tp('areaFaq.aAds', count, { area: area.name })
       : t('areaFaq.aNoAds', { area: area.name }),
   });
-
-  if (postcode) {
-    items.push({
-      question: t('areaFaq.qPostcode', { area: area.name }),
-      answer: t('areaFaq.aPostcode', { area: area.name, postcode }),
-    });
-  }
 
   // Nearest suburbs: one per slug, closest first, four at most.
   const seen = new Set([area.slug]);

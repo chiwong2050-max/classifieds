@@ -173,7 +173,8 @@
     "freeAdsTitleState": "Free local ads in {area}, {state}",
     "classifiedsTitle": "Local classifieds in {area}",
     "postFreeAd": "Post a free ad in {area}",
-    "credits": "Area information from Wikipedia (CC BY-SA) and Wikimedia Commons."
+    "credits": "Area information from Wikipedia (CC BY-SA) and Wikimedia Commons.",
+    "allTownsIn": "See all towns and suburbs in {state}"
   },
   "areaFaq": {
     "title": "Local questions",
@@ -190,7 +191,10 @@
     "aNearbyOne": "The closest is {list}.",
     "nearbyItem": "{name} ({km} km)",
     "qPost": "How do I post a free ad in {area}?",
-    "aPost": "Use the Post an ad button on this page, choose a category and add a title, description and price. Posting is free on {siteName}, and every ad is reviewed before it goes live."
+    "aPost": "Use the Post an ad button on this page, choose a category and add a title, description and price. Posting is free on {siteName}, and every ad is reviewed before it goes live.",
+    "qWhere": "Where is {area}?",
+    "aWhere": "{area} is in {where}.",
+    "aWherePostcode": "{area} is in {where}, postcode {postcode}."
   },
   "hub": {
     "statesTitle": "States and regions",
@@ -259,7 +263,7 @@
     "noResultsBody": "Nothing matches your filters here yet. Try widening your search, or post the first ad.",
     "clearFilters": "Clear filters",
     "postAnAd": "Post an ad",
-    "emptyTitle": "Be the first to post in {countryName} - it's free",
+    "emptyTitle": "Be the first to post in {place} - it's free",
     "emptyCta": "Post a free ad",
     "emptyIdeasTitle": "Not sure what to post? Try something like:",
     "ideas": {

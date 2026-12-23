@@ -45,6 +45,11 @@
   <% } %>
 <% } %>
 
+<%# Up to the parent hub: the state page lists every town and suburb. %>
+<% if (typeof stateHref !== 'undefined' && stateHref && stateName) { %>
+  <p class="small area-more"><a href="<%= stateHref %>"><%= t('area.allTownsIn', { state: stateName }) %></a></p>
+<% } %>
+
 <% if (typeof faq !== 'undefined' && faq && faq.length) { %>
   <section class="section area-block area-faq" aria-labelledby="area-faq-h">
     <h2 id="area-faq-h" class="small muted"><%= t('areaFaq.title') %></h2>
