@@ -6,7 +6,7 @@ const areas = require('../config/areas');
 const { CATEGORIES, getCategory, categoryName } = require('../config/categories');
 const { getCountry, getState, getCity, slugify, allCities } = require('../config/locations');
 const { listingUrl, absolute, adUrl } = require('../utils/urls');
-const { breadcrumbJsonLd, placeJsonLd, collectionPageJsonLd, itemListJsonLd } = require('../utils/jsonld');
+const { breadcrumbJsonLd, placeJsonLd, collectionPageJsonLd, itemListJsonLd, faqJsonLd } = require('../utils/jsonld');
 const { normalize: normName, similarity } = require('../utils/fuzzy');
 const { suggestPlace } = require('../utils/spelling');
 const areaSeo = require('../utils/areaSeo');
@@ -305,6 +305,13 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     };
   }
 
+  // The light per-state index entry (guarded postcode) for this area. Read
+  // once so the meta description, the At a glance facts and the FAQ agree.
+  const areaIndexEntry = rawArea
+    ? areas.stateIndex(loc.country, loc.state).find((entry) => entry.slug === rawArea.slug)
+    : null;
+  const areaPostcode = areaIndexEntry ? areaIndexEntry.postcode : null;
+
   // Country/state hub index (states list, or towns A-Z with search).
   const hub = !isSearch ? buildHub(loc, req.query) : null;
 
@@ -348,6 +355,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
         // The summary is already guarded (a wrong-country one is dropped by the
         // loader), so a description can only ever quote the local article.
         summary: areaHub && areaHub.wiki ? areaHub.wiki.extract : null,
+        postcode: areaPostcode,
       });
     } else {
       title = areaSeo.hubTitle({ place: loc.stateName || loc.countryName, siteName }) + pageLabel;
@@ -424,9 +432,6 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
   let areaBlocks = null;
   if (rawArea) {
     const facts = areaIndex.factsFor(rawArea);
-    const indexEntry = areas
-      .stateIndex(loc.country, loc.state)
-      .find((entry) => entry.slug === rawArea.slug);
     const adsHere = total; // this page is never a category page (see rawArea)
     const adsNearby = Math.max(0, facts.liveAds - adsHere);
     const info = areaInfo.buildAreaInfo(
@@ -435,7 +440,7 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
         stateName: loc.stateName,
         adsHere,
         adsNearby,
-        postcode: indexEntry ? indexEntry.postcode : null,
+        postcode: areaPostcode,
       },
       { t, tp }
     );
@@ -443,6 +448,8 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     areaBlocks = {
       facts: info.facts,
       popular,
+      // Answered from this area's own data (count, postcode, neighbours).
+      faq: areaInfo.buildAreaFaq({ area: rawArea, postcode: areaPostcode, adsHere }, { t, tp }),
       fallbackTowns: popular.length ? [] : areaInfo.nearestTownsWithAds(rawArea, null, 8),
       postHref: `/post/?country=${loc.country}&state=${loc.state || ''}&city=${loc.city || ''}`,
     };
@@ -473,6 +480,8 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       if (list) jsonLd.push(list);
     }
   }
+  // FAQPage only when the matching FAQ is really visible on the page.
+  if (areaBlocks && areaBlocks.faq && areaBlocks.faq.length) jsonLd.push(faqJsonLd(areaBlocks.faq));
 
   // Sharing image: the area's own verified Wikimedia photo when it has one,
   // otherwise the site-wide brand card (set by the locals middleware).

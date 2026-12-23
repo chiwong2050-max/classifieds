@@ -291,6 +291,15 @@ test('area guards', async (t) => {
     // A long place shortens the title but keeps it under the hard maximum.
     const hub = areaSeo.hubTitle({ place: 'A Very Long Region Name That Runs On And On', siteName: 'ListNear' });
     assert.ok(hub.length <= areaSeo.TITLE_HARD_MAX);
+    // The state code is kept when it is what makes the title specific.
+    const eightMile = areaSeo.areaTitle({ town: 'Eight Mile Plains', state: 'Queensland', stateCode: 'qld', siteName: 'ListNear Australia' });
+    assert.match(eightMile, /Eight Mile Plains, QLD/);
+    assert.ok(eightMile.length <= areaSeo.TITLE_TARGET);
+    // A known postcode joins the description; an unknown one is left out.
+    const withPostcode = areaSeo.areaDescription({ town: 'Eight Mile Plains', state: 'Queensland', adCount: 0, postcode: '4113' });
+    assert.match(withPostcode, /\(postcode 4113\)/);
+    assert.ok(withPostcode.length <= areaSeo.DESC_MAX);
+    assert.doesNotMatch(areaSeo.areaDescription({ town: 'Bendigo', state: 'Victoria', adCount: 0 }), /postcode/);
   });
 
   // --- JOB 4: schema --------------------------------------------------------

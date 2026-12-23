@@ -1,7 +1,7 @@
 <article class="card ad-card">
   <a class="thumb" href="<%= urls.adUrl(ad) %>">
     <% if (ad.primary_image) { %>
-      <img src="<%= imageThumbUrl(ad.primary_image) %>" alt="" loading="lazy" width="480" height="360">
+      <img src="<%= imageThumbUrl(ad.primary_image) %>" alt="<%= ad.title %>" loading="lazy" width="480" height="360">
     <% } else { %>
       <span class="ph" aria-hidden="true"><%- include('icon', { name: 'tag', klass: 'ph-ico' }) %></span>
     <% } %>

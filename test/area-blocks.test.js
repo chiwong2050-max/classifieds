@@ -57,6 +57,8 @@ writeArea('au', 'vic', 'bendigo', {
   nearby: [
     { name: 'Castlemaine', slug: 'castlemaine', km: 38 },
     { name: 'Kyneton', slug: 'kyneton', km: 60 },
+    // The same neighbour listed twice: the loader keeps one entry (closest km).
+    { name: 'Kyneton', slug: 'kyneton', km: 65 },
   ],
   businesses: BUSINESSES('Bendigo'),
 });
@@ -157,6 +159,38 @@ test('area blocks and the indexability rule', async (t) => {
     assert.equal(items[0].href, '/au/vic/bendigo/for-sale/');
   });
 
+  await t.test('a repeated neighbour is listed once, with its closest distance', () => {
+    const bendigo = areas.loadArea('au', 'vic', 'bendigo');
+    const kyneton = bendigo.nearby.filter((n) => n.slug === 'kyneton');
+    assert.equal(kyneton.length, 1);
+    assert.equal(kyneton[0].km, 60);
+  });
+
+  await t.test('buildAreaFaq answers only from stored data', () => {
+    const bendigo = areas.loadArea('au', 'vic', 'bendigo');
+    const faq = areaInfo.buildAreaFaq(
+      { area: bendigo, postcode: '3550', adsHere: 2 },
+      { t: i18nT, tp: i18nTp }
+    );
+    assert.equal(faq.length, 4, 'count, postcode, nearby, how to post');
+    const text = faq.map((f) => `${f.question} ${f.answer}`).join(' | ');
+    assert.match(text, /2 live ads in Bendigo/);
+    assert.match(text, /postcode 3550/);
+    assert.match(text, /Castlemaine \(38 km\)/);
+    assert.match(text, /Kyneton \(60 km\)/, 'the closest distance is used');
+    assert.doesNotMatch(text, /Kyneton \(65 km\)/);
+    assert.match(text, /Post an ad button/);
+
+    // No postcode and no neighbours: those questions are left out, never faked.
+    const empty = areaInfo.buildAreaFaq(
+      { area: { name: 'Smalltown', slug: 'smalltown', nearby: [] }, postcode: null, adsHere: 0 },
+      { t: i18nT, tp: i18nTp }
+    );
+    assert.equal(empty.length, 2);
+    assert.match(empty[0].answer, /no live ads in Smalltown/);
+    assert.doesNotMatch(empty.map((f) => f.answer).join(' '), /postcode/);
+  });
+
   await t.test('nearestTownsWithAds returns only neighbours that do have ads', () => {
     const bendigo = areas.loadArea('au', 'vic', 'bendigo');
     const ctx = { adsFor: (state, city) => (city === 'castlemaine' ? 2 : 0) };
@@ -218,6 +252,16 @@ test('area blocks and the indexability rule', async (t) => {
       assert.match(html, /Postcode 3550/);
       assert.match(html, /Popular right now in Bendigo/);
       assert.match(html, /\/au\/vic\/bendigo\/for-sale\//);
+    });
+
+    await t.test('area page answers local questions and carries matching FAQPage schema', async () => {
+      const { html } = await get('/au/vic/bendigo/');
+      assert.match(html, /Local questions/);
+      assert.match(html, /What is the postcode for Bendigo\?/);
+      assert.match(html, /Bendigo is in postcode 3550\./);
+      assert.match(html, /"@type":"FAQPage"/);
+      // The visible question is the same string as the schema's.
+      assert.match(html, /"name":"What is the postcode for Bendigo\?"/);
     });
 
     await t.test('empty town shows "be the first", never an empty Popular block', async () => {

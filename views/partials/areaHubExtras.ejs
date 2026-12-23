@@ -45,6 +45,16 @@
   <% } %>
 <% } %>
 
+<% if (typeof faq !== 'undefined' && faq && faq.length) { %>
+  <section class="section area-block area-faq" aria-labelledby="area-faq-h">
+    <h2 id="area-faq-h" class="small muted"><%= t('areaFaq.title') %></h2>
+    <% faq.forEach(function (item) { %>
+      <h3 class="faq-q"><%= item.question %></h3>
+      <p class="muted"><%= item.answer %></p>
+    <% }); %>
+  </section>
+<% } %>
+
 <% if (area.wiki || area.photo) { %>
   <p class="small muted area-credit"><%= t('area.credits') %></p>
 <% } %>

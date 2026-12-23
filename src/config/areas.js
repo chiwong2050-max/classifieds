@@ -101,16 +101,22 @@ function normPopulation(raw) {
 
 function normNearby(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((item) => {
-      if (!isObject(item)) return null;
-      const name = str(item.name);
-      const slug = str(item.slug);
-      if (!name || !slug) return null;
-      // km is only shown when it is a real number; unknown stays null.
-      return { name, slug, km: num(item.km) };
-    })
-    .filter(Boolean);
+  // One entry per place. Source files can list the same neighbour more than
+  // once (different feeds, slightly different distances), and a repeated link
+  // is never useful: the closest distance wins, the first name/order is kept.
+  const bySlug = new Map();
+  for (const item of raw) {
+    if (!isObject(item)) continue;
+    const name = str(item.name);
+    const slug = str(item.slug);
+    if (!name || !slug) continue;
+    // km is only shown when it is a real number; unknown stays null.
+    const km = num(item.km);
+    const prev = bySlug.get(slug);
+    if (!prev) bySlug.set(slug, { name, slug, km });
+    else if (km !== null && (prev.km === null || km < prev.km)) prev.km = km;
+  }
+  return [...bySlug.values()];
 }
 
 function normPlaces(raw) {

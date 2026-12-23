@@ -75,8 +75,12 @@ function areaTitle({ town, state, stateCode, siteName }) {
   const code = collapse(stateCode).toUpperCase();
   const tail = siteName ? ` | ${collapse(siteName)}` : '';
   const place = name && code && code.length <= 3 ? `${name}, ${code}` : name;
+  // Keep the state code as long as possible: "Eight Mile Plains, QLD
+  // Classifieds" is more useful than dropping "QLD" to fit the brand.
   const leads = [
     place && `${place} Classifieds - Free Local Ads`,
+    place && `${place} Local Classifieds`,
+    place && `${place} Classifieds`,
     name && `${name} Classifieds - Free Local Ads`,
     name && `${name} Classifieds`,
   ].filter(Boolean);
@@ -124,8 +128,11 @@ function adsRightNow(count) {
  * word boundary can still stop mid-phrase ("...on the Great Alpine Road"), so
  * an oversized one is left out instead.
  */
-function buildDescription({ place, adCount, summary }) {
-  let desc = `Post and browse free local ads and local classifieds in ${place}.`;
+function buildDescription({ place, adCount, summary, postcode }) {
+  // The postcode is real, guarded data and helps a suburb query; it is only
+  // added when the caller actually knows it.
+  const where = postcode ? `${place} (postcode ${postcode})` : place;
+  let desc = `Post and browse free local ads and local classifieds in ${where}.`;
   if (Number(adCount) > 0) desc += ` ${adsRightNow(adCount)}`;
   const sentence = firstSentence(summary);
   if (sentence && /[.!?]$/.test(sentence)) {
@@ -136,8 +143,8 @@ function buildDescription({ place, adCount, summary }) {
   return /[.!?]$/.test(desc) ? desc : `${desc.replace(/[\s,;:-]+$/, '')}.`;
 }
 
-function areaDescription({ town, state, adCount, summary }) {
-  return buildDescription({ place: placeOf(town, state), adCount, summary });
+function areaDescription({ town, state, adCount, summary, postcode }) {
+  return buildDescription({ place: placeOf(town, state), adCount, summary, postcode });
 }
 
 function categoryDescription({ category, town, state, country, adCount, siteName }) {

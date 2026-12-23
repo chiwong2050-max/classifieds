@@ -115,7 +115,7 @@
   <% } %>
 
   <% if (hasArea) { %>
-    <%- include('../partials/areaHubExtras', { area: areaHub }) %>
+    <%- include('../partials/areaHubExtras', { area: areaHub, faq: (typeof areaBlocks !== 'undefined' && areaBlocks) ? areaBlocks.faq : [] }) %>
   <% } %>
 
   <% if (siblingCities.length) { %>

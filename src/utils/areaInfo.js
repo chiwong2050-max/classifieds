@@ -70,6 +70,63 @@ function buildAreaInfo({ area, stateName, adsHere, adsNearby, postcode }, { t, t
 }
 
 /**
+ * Short FAQs for one area, answered only from stored data: the live ad count,
+ * the guarded postcode, the nearest suburbs with their real distances, and how
+ * posting works. Nothing is invented - a question whose data is missing is
+ * simply left out, so an area with no postcode/nearby list gets fewer items.
+ * @returns {Array<{question:string, answer:string}>} at most four items.
+ */
+function buildAreaFaq({ area, postcode, adsHere }, { t, tp }) {
+  if (!area) return [];
+  const items = [];
+  const count = Number(adsHere) || 0;
+
+  items.push({
+    question: t('areaFaq.qAds', { area: area.name }),
+    answer: count > 0
+      ? tp('areaFaq.aAds', count, { area: area.name })
+      : t('areaFaq.aNoAds', { area: area.name }),
+  });
+
+  if (postcode) {
+    items.push({
+      question: t('areaFaq.qPostcode', { area: area.name }),
+      answer: t('areaFaq.aPostcode', { area: area.name, postcode }),
+    });
+  }
+
+  // Nearest suburbs: one per slug, closest first, four at most.
+  const seen = new Set([area.slug]);
+  const near = [];
+  const sorted = (area.nearby || [])
+    .filter((n) => n && n.name && n.slug && Number.isFinite(n.km) && n.km >= 0)
+    .sort((a, b) => a.km - b.km);
+  for (const n of sorted) {
+    if (seen.has(n.slug)) continue;
+    seen.add(n.slug);
+    near.push(n);
+    if (near.length === 4) break;
+  }
+  if (near.length) {
+    const parts = near.map((n) => t('areaFaq.nearbyItem', { name: n.name, km: n.km }));
+    const list = parts.length === 1
+      ? parts[0]
+      : `${parts.slice(0, -1).join(', ')} ${t('common.and')} ${parts[parts.length - 1]}`;
+    items.push({
+      question: t('areaFaq.qNearby', { area: area.name }),
+      answer: t(near.length === 1 ? 'areaFaq.aNearbyOne' : 'areaFaq.aNearby', { list }),
+    });
+  }
+
+  items.push({
+    question: t('areaFaq.qPost', { area: area.name }),
+    answer: t('areaFaq.aPost', { area: area.name, siteName: config.site.name }),
+  });
+
+  return items.slice(0, 4);
+}
+
+/**
  * Real ad counts per category for a town, newest-count first. Returns [] when
  * the town has no live ads (the caller then shows the "be the first" block).
  */
@@ -116,4 +173,4 @@ function nearestTownsWithAds(area, ctx = null, limit = 8) {
   return out;
 }
 
-module.exports = { buildAreaInfo, buildPopular, nearestTownsWithAds, nearestTown };
+module.exports = { buildAreaInfo, buildAreaFaq, buildPopular, nearestTownsWithAds, nearestTown };

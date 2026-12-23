@@ -175,6 +175,23 @@
     "postFreeAd": "Post a free ad in {area}",
     "credits": "Area information from Wikipedia (CC BY-SA) and Wikimedia Commons."
   },
+  "areaFaq": {
+    "title": "Local questions",
+    "qAds": "Are there classifieds in {area} right now?",
+    "aAds": {
+      "one": "Yes - there is {count} live ad in {area} right now.",
+      "other": "Yes - there are {count} live ads in {area} right now."
+    },
+    "aNoAds": "There are no live ads in {area} right now. Posting is free, so you can be the first.",
+    "qPostcode": "What is the postcode for {area}?",
+    "aPostcode": "{area} is in postcode {postcode}.",
+    "qNearby": "Which suburbs are near {area}?",
+    "aNearby": "The closest are {list}.",
+    "aNearbyOne": "The closest is {list}.",
+    "nearbyItem": "{name} ({km} km)",
+    "qPost": "How do I post a free ad in {area}?",
+    "aPost": "Use the Post an ad button on this page, choose a category and add a title, description and price. Posting is free on {siteName}, and every ad is reviewed before it goes live."
+  },
   "hub": {
     "statesTitle": "States and regions",
     "statesIntro": "Choose a state or region to see its towns and suburbs.",
