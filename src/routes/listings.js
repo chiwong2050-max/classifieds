@@ -498,6 +498,51 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     };
   }
 
+  // A zero-result keyword search should never be a dead end. Offer the same
+  // search one level up (state, then country) - but only when that wider page
+  // really has matches, so the link is never a second empty page.
+  let widen = null;
+  if (!isSearch && filters.q && total === 0) {
+    const scopes = [];
+    if (loc.city && loc.state) scopes.push({ country: loc.country, state: loc.state, place: loc.stateName });
+    if (loc.state) scopes.push({ country: loc.country, place: loc.countryName });
+    for (const scope of scopes) {
+      const wider = ads.searchAds(
+        {
+          country: scope.country,
+          state: scope.state || null,
+          city: null,
+          category: loc.category,
+          q: filters.q,
+          priceMin: filters.priceMin,
+          priceMax: filters.priceMax,
+        },
+        { limit: 1, offset: 0, sort }
+      );
+      if (wider.total > 0) {
+        const params = new URLSearchParams({ q: filters.q });
+        if (sort !== 'recent') params.set('sort', sort);
+        widen = {
+          href: `${listingUrl({ country: scope.country, state: scope.state || null, category: loc.category })}?${params.toString()}`,
+          total: wider.total,
+          place: scope.place,
+        };
+        break;
+      }
+    }
+  }
+
+  // The real next step when a town has nothing to show: a wanted ad. It is a
+  // real category and a real post flow, so the link always works. A town that
+  // only exists as an area file (Barmera) is not in the seeded city list, so it
+  // goes through the form's "city not listed" path with its name prefilled.
+  const wantedCity = loc.city && getCity(loc.country, loc.state, loc.city)
+    ? `city=${loc.city}`
+    : `city=__other__&city_other=${encodeURIComponent(loc.cityName || '')}`;
+  const wantedHref = loc.city
+    ? `/post/?country=${loc.country}&state=${loc.state || ''}&${wantedCity}&category=wanted`
+    : null;
+
   // BreadcrumbList always; a Place block on a town page (Country > State > Town)
   // plus an ItemList only when the page actually shows real ads. Every other
   // public listing page (country, state, category) gets a CollectionPage, and a
@@ -558,6 +603,8 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
     didYouMean,
     glance,
     areaBlocks,
+    widen,
+    wantedHref,
   });
 }
 

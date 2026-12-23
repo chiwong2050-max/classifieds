@@ -264,7 +264,14 @@
     "clearFilters": "Clear filters",
     "postAnAd": "Post an ad",
     "emptyTitle": "Be the first to post in {place} - it's free",
+    "emptyTitleQuery": "No ads match \u201c{query}\u201d in {place} yet",
     "emptyCta": "Post a free ad",
+    "wantedCta": "Post a wanted ad",
+    "wantedHint": "Tell locals what you need - a service, a part or something to hire - and they can reply.",
+    "widenSearch": {
+      "one": "Search wider: {count} matching ad in {place}",
+      "other": "Search wider: {count} matching ads in {place}"
+    },
     "emptyIdeasTitle": "Not sure what to post? Try something like:",
     "ideas": {
       "default": {

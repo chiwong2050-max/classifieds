@@ -55,7 +55,9 @@ function buildAreaInfo({ area, stateName, adsHere, adsNearby, postcode }, { t, t
       })
     );
   }
-  const region = stateName || area.lga || area.county;
+  // The local government area (or county) is the more useful "Region" fact;
+  // the state is already in the title and the breadcrumbs. Fall back to it.
+  const region = area.lga || area.county || stateName;
   if (region) facts.push(t('areaInfo.region', { region }));
   if (postcode) facts.push(t('areaInfo.postcode', { postcode }));
   const nearest = nearestTown(area);

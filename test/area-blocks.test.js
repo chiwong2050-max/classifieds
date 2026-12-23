@@ -129,7 +129,7 @@ test('area blocks and the indexability rule', async (t) => {
     );
     const joined = facts.join(' | ');
     assert.match(joined, /Population 99,122 \(2021\)/);
-    assert.match(joined, /Region: Victoria/);
+    assert.match(joined, /Region: City of Greater Bendigo/, 'the LGA is more useful than the state');
     assert.match(joined, /Postcode 3550/);
     assert.match(joined, /Nearest town Castlemaine/);
     assert.match(joined, /2 live ads in Bendigo/);
@@ -146,6 +146,14 @@ test('area blocks and the indexability rule', async (t) => {
       { t: i18nT, tp: i18nTp }
     );
     assert.deepEqual(facts, []);
+  });
+
+  await t.test('buildAreaInfo falls back to the state when the area has no LGA', () => {
+    const { facts } = areaInfo.buildAreaInfo(
+      { area: { name: 'Smalltown', lga: null, county: null, nearby: [] }, stateName: 'Victoria', adsHere: 0, adsNearby: 0, postcode: null },
+      { t: i18nT, tp: i18nTp }
+    );
+    assert.deepEqual(facts, ['Region: Victoria']);
   });
 
   // --- Popular right now ----------------------------------------------------
@@ -282,8 +290,24 @@ test('area blocks and the indexability rule', async (t) => {
       assert.doesNotMatch(html, /Popular right now in Smalltown/);
       // The prefilled post button is present.
       assert.match(html, /\/post\/\?country=au&amp;state=vic&amp;city=smalltown/);
+      // Asking for what is missing is a real path, not a fake listing. The
+      // town is an area file, not a seeded city, so it uses the form's
+      // "city not listed" option with the real name prefilled.
+      assert.match(html, /Post a wanted ad/);
+      assert.match(html, /\/post\/\?country=au&amp;state=vic&amp;city=__other__&amp;city_other=Smalltown&amp;category=wanted/);
       // A way back up to the state hub.
       assert.match(html, /href="\/au\/vic\/"[^>]*>See all towns and suburbs in Victoria/);
+    });
+
+    await t.test('a keyword search with no town match offers the wider real search', async () => {
+      const { html } = await get('/au/vic/smalltown/?q=lawn');
+      // The empty state answers the actual query instead of ignoring it.
+      assert.match(html, /No ads match/);
+      assert.match(html, /Smalltown yet/);
+      // The lawn mower lives in Bendigo, so the state search is offered with
+      // its real count - never a link to a second empty page.
+      assert.match(html, /Search wider: 1 matching ad in Victoria/);
+      assert.match(html, /href="\/au\/vic\/\?q=lawn"/);
     });
 
     await t.test('category page: unique title, intro, sort options, noindex at 0 ads', async () => {

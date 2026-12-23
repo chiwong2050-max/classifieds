@@ -96,9 +96,17 @@
     <% var ideaSet = ['for-sale', 'jobs', 'services', 'property-rentals', 'vehicles', 'community', 'wanted', 'pets'].indexOf(loc.category) !== -1 ? loc.category : 'default'; %>
     <div class="card card-pad center empty-state">
       <%# Name the most specific place we are on: town, then state, then country. %>
-      <h3 class="empty-title"><%= t('listing.emptyTitle', { place: loc.cityName || loc.stateName || loc.countryName }) %></h3>
+      <% var emptyPlace = loc.cityName || loc.stateName || loc.countryName; %>
+      <h3 class="empty-title"><%= query.q ? t('listing.emptyTitleQuery', { query: query.q, place: emptyPlace }) : t('listing.emptyTitle', { place: emptyPlace }) %></h3>
       <p class="muted"><%= t('listing.noResultsBody') %></p>
       <p class="mt-4"><a class="btn btn-primary btn-lg" href="/post/?country=<%= loc.country %>&state=<%= loc.state || '' %>&city=<%= loc.city || '' %>&category=<%= loc.category || '' %>"><%= t('listing.emptyCta') %></a></p>
+      <% if (typeof widen !== 'undefined' && widen) { %>
+        <p class="mt-2 mb-0"><a href="<%= widen.href %>"><%= tp('listing.widenSearch', widen.total, { place: widen.place }) %></a></p>
+      <% } %>
+      <% if (typeof wantedHref !== 'undefined' && wantedHref && loc.category !== 'wanted') { %>
+        <p class="mt-4 mb-0"><a class="btn btn-outline" href="<%= wantedHref %>"><%= t('listing.wantedCta') %></a></p>
+        <p class="small muted mt-2 mb-0"><%= t('listing.wantedHint') %></p>
+      <% } %>
       <p class="small muted mt-6 mb-2"><%= t('listing.emptyIdeasTitle') %></p>
       <ul class="idea-list small">
         <li><%= t('listing.ideas.' + ideaSet + '.1') %></li>

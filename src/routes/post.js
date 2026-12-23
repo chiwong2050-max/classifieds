@@ -134,7 +134,7 @@ module.exports = function postRoutes(app) {
       canonical: `${config.site.url}/post/`,
       robots: 'noindex,follow',
       errors: {},
-      values: { country: req.query.country || config.site.country, category: req.query.category || '' },
+      values: { country: req.query.country || config.site.country, category: req.query.category || '', city_other: req.query.city_other || '' },
       preselect: { country: req.query.country || config.site.country, state: req.query.state || '', city: req.query.city || '', category: req.query.category || '' },
     });
   });
