@@ -361,6 +361,12 @@ function renderListing(req, res, { loc, baseUrl, isSearch = false }) {
       postcode: areaPostcode,
       regionHref: areaInfo.regionHref(areaHub),
       postcodeTowns: areaInfo.townsInPostcode(areaHub, areaPostcode),
+      // The state hub can list every town in a postcode, so the postcode and
+      // the map become real next steps, not just plain text.
+      postcodeHref: areaPostcode && loc.state
+        ? `${listingUrl({ country: loc.country, state: loc.state })}?tq=${encodeURIComponent(areaPostcode)}`
+        : null,
+      mapLinks: areaInfo.mapLinks(rawArea, { stateName: loc.stateName, countryName: loc.countryName }),
     };
   }
 

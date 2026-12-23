@@ -46,10 +46,13 @@
   <% } %>
 <% } %>
 
-<%# Other suburbs sharing this postcode: real index entries with a working page. %>
+<%# Other suburbs sharing this postcode: real index entries with a working page.
+    The heading links to the state hub's own postcode search for the full list. %>
 <% if (area.postcode && area.postcodeTowns && area.postcodeTowns.length) { %>
   <section class="section area-block">
-    <h2 class="small muted"><%= t('area.postcodeTowns', { postcode: area.postcode }) %></h2>
+    <h2 class="small muted">
+      <% if (area.postcodeHref) { %><a href="<%= area.postcodeHref %>"><%= t('area.postcodeTowns', { postcode: area.postcode }) %></a><% } else { %><%= t('area.postcodeTowns', { postcode: area.postcode }) %><% } %>
+    </h2>
     <ul class="area-list area-inline">
       <% area.postcodeTowns.forEach(function (n) { %>
         <li><a href="<%= n.href %>"><%= n.name %></a></li>

@@ -229,6 +229,28 @@ test('area blocks and the indexability rule', async (t) => {
     assert.deepEqual(areaInfo.townsInPostcode(bendigo, '9999'), []);
   });
 
+  await t.test('map links pin real coordinates or search the real place name', () => {
+    const pinned = areaInfo.mapLinks(
+      { name: 'Bendigo', lat: -36.757, lng: 144.279 },
+      { stateName: 'Victoria', countryName: 'Australia' }
+    );
+    assert.match(pinned.osm, /openstreetmap\.org\/\?mlat=-36\.757&mlon=144\.279/);
+    assert.match(pinned.directions, /destination=-36\.757%2C144\.279/);
+    // No coordinates: a search for the real name, never a guessed pin.
+    const searched = areaInfo.mapLinks(
+      { name: 'Haynes' },
+      { stateName: 'Western Australia', countryName: 'Australia' }
+    );
+    assert.equal(
+      searched.osm,
+      'https://www.openstreetmap.org/search?query=Haynes%2C%20Western%20Australia%2C%20Australia'
+    );
+    assert.match(searched.directions, /destination=Haynes%2C%20Western%20Australia%2C%20Australia/);
+    // No name -> no link at all.
+    assert.equal(areaInfo.mapLinks({}, {}), null);
+    assert.equal(areaInfo.mapLinks(null), null);
+  });
+
   await t.test('the region links only to a real town page', () => {
     assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic', lga: 'Castlemaine' }), '/au/vic/castlemaine/');
     assert.equal(areaInfo.regionHref({ country: 'au', state: 'vic', lga: 'City of Greater Bendigo' }), null);
@@ -318,6 +340,11 @@ test('area blocks and the indexability rule', async (t) => {
       // already-linked nearby towns are not repeated.
       assert.match(html, /More suburbs in postcode 3550/);
       assert.match(html, /href="\/au\/vic\/toolleen\/"/);
+      // The postcode heading opens the state hub's own postcode search.
+      assert.match(html, /href="\/au\/vic\/\?tq=3550"[^>]*>More suburbs in postcode 3550/);
+      // A place page always offers a working map and directions link.
+      assert.match(html, /href="https:\/\/www\.openstreetmap\.org\/search\?query=Bendigo%2C%20Victoria%2C%20Australia"/);
+      assert.match(html, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=Bendigo%2C%20Victoria%2C%20Australia"/);
       // Nearby towns carry their live count, so "near me" leads somewhere real.
       assert.match(html, /href="\/au\/vic\/castlemaine\/"[^<]*<\/a>[\s\S]{0,200}?1 listing/);
       // A town that itself has ads never shows the state-wide fallback.

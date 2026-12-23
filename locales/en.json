@@ -175,7 +175,9 @@
     "classifiedsTitle": "Local classifieds in {area}",
     "postFreeAd": "Post a free ad in {area}",
     "credits": "Area information from Wikipedia (CC BY-SA) and Wikimedia Commons.",
-    "allTownsIn": "See all towns and suburbs in {state}"
+    "allTownsIn": "See all towns and suburbs in {state}",
+    "openMap": "Open on the map",
+    "directions": "Get directions"
   },
   "areaFaq": {
     "title": "Local questions",

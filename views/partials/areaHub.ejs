@@ -28,6 +28,16 @@
       &middot; <%= t('area.wikiLicence') %>
     </p>
   <% } %>
+
+  <%# A place query wants the place on a map: real coordinates when stored,
+      otherwise a search for the real name plus state/country. %>
+  <% if (area.mapLinks) { %>
+    <p class="small muted area-meta">
+      <a href="<%= area.mapLinks.osm %>" rel="noopener" target="_blank"><%= t('area.openMap') %></a>
+      &middot;
+      <a href="<%= area.mapLinks.directions %>" rel="noopener" target="_blank"><%= t('area.directions') %></a>
+    </p>
+  <% } %>
 </header>
 
 <% if (area.photo) { %>

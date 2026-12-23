@@ -218,6 +218,26 @@ function townsInPostcode(area, postcode, limit = 12) {
 }
 
 /**
+ * Map links for an area, built from data we really hold. With stored
+ * coordinates the links pin the exact place; otherwise they search the real
+ * name plus state/country, so a suburb without coordinates still gets a
+ * working map instead of a guessed pin.
+ * @returns {{osm:string, directions:string}|null}
+ */
+function mapLinks(area, { stateName, countryName } = {}) {
+  if (!area || !area.name) return null;
+  const hasGeo = Number.isFinite(area.lat) && Number.isFinite(area.lng);
+  const search = encodeURIComponent([area.name, stateName, countryName].filter(Boolean).join(', '));
+  const destination = hasGeo ? `${area.lat}%2C${area.lng}` : search;
+  return {
+    osm: hasGeo
+      ? `https://www.openstreetmap.org/?mlat=${area.lat}&mlon=${area.lng}#map=14/${area.lat}/${area.lng}`
+      : `https://www.openstreetmap.org/search?query=${search}`,
+    directions: `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
+  };
+}
+
+/**
  * The local government area's own page when the LGA (or US county) name is
  * also a real town page ("Armadale" -> /au/wa/armadale/). Null otherwise, so
  * the region stays plain text instead of becoming a dead link.
@@ -238,5 +258,6 @@ module.exports = {
   nearestTownsWithAds,
   nearestTown,
   townsInPostcode,
+  mapLinks,
   regionHref,
 };
