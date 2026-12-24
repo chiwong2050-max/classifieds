@@ -104,13 +104,14 @@
           <% if (ad.phone) { %>
             <a class="btn btn-outline grow" href="tel:<%= String(ad.phone).replace(/[^0-9+]/g, '') %>"><%= t('ad.call') %></a>
           <% } %>
-          <button class="btn btn-outline grow" type="button" data-save-ad
+          <button class="btn btn-outline grow" type="button" data-save-ad data-growth="growth-theme-2"
                   data-id="<%= ad.public_id %>"
                   data-title="<%= ad.title %>"
                   data-url="<%= urls.adUrl(ad) %>"
                   data-image="<%= images.length ? imageUrl(images[0].filename) : '' %>"
                   data-label-save="<%= t('savedList.save') %>"
                   data-label-saved="<%= t('savedList.saved') %>"><%= t('savedList.save') %></button>
+          <script>recordViewedAd('<%= ad.public_id %>');</script>
         </div>
       </div>
 
@@ -122,6 +123,13 @@
           <li><%= t('ad.safeTipStayOnPlatform') %></li>
         </ul>
         <a class="small" href="/safety/"><%= t('ad.readSafetyTips') %></a>
+      </div>
+
+      <div class="recent-views" data-growth="growth-theme-2">
+        <h2 class="small"><%= t('ad.recentlyViewed') %></h2>
+        <div class="pill-row mt-3" id="recent-views-list">
+          <!-- populated by JS -->
+        </div>
       </div>
 
       <% if (related.length) { %>

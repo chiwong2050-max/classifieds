@@ -380,6 +380,8 @@
     "safeTipStayOnPlatform": "Keep conversations on the platform.",
     "readSafetyTips": "Read our safety tips",
     "moreIn": "More in {city}",
+    "recentlyViewed": "Recently viewed",
+    "noRecentlyViewed": "No recently viewed ads",
     "honeypotLabel": "Website",
     "notFoundTitle": "Ad not found",
     "notFoundBody": "This ad is no longer available. It may have expired or been removed."

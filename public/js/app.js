@@ -398,11 +398,73 @@
       });
     }
 
+    document.querySelectorAll('[data-remove-saved]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.dataset.id;
+        removeSaved(id);
+        // Remove the parent article from the DOM
+        var article = btn.closest('article');
+        if (article) article.remove();
+        // If no items left, show empty state
+        var listEl = document.querySelector('.grid.grid-cards');
+        if (listEl && !listEl.querySelector('.ad-card')) {
+          listEl.innerHTML = '<div class="card card-pad center"><p class="muted mb-0">No saved ads yet. Save any ad to keep it here.</p></div>';
+        }
+        refreshSaveButtons();
+        renderSavedList();
+      });
+    });
+
     if (document.querySelector('[data-saved-list]')) renderSavedList();
     refreshSaveButtons();
   }
 
   /* --- Area photos: hide the whole block if the Commons image fails ------ */
+  function renderRecentViews() {
+    var listEl = document.getElementById('recent-views-list');
+    if (!listEl) return;
+    var ids = getRecentViews();
+    listEl.innerHTML = '';
+    if (!ids.length) {
+      listEl.innerHTML = "<p class=\"muted small\">" + t("noRecentlyViewed") + "</p>";
+      return;
+    }
+    ids.forEach(function (id) {
+      var ad = ads.getByPublicId(id);
+      if (!ad) return;
+      var a = document.createElement('a');
+      a.className = 'btn btn-sm btn-outline grow';
+      a.href = adUrl(ad);
+      a.textContent = ad.title;
+      listEl.appendChild(a);
+      listEl.appendChild(document.createElement('br'));
+    });
+  }
+
+
+  /* --- Recently viewed ads (device only) ----------------------------------- */
+  var RV_KEY = 'listnear.recentlyViewed';
+  var RV_MAX = 20;
+
+  function recordViewedAd(id) {
+    try {
+      var list = JSON.parse(localStorage.getItem(RV_KEY) || '[]');
+      if (!Array.isArray(list)) return;
+      // Remove existing entry if present (so it moves to top)
+      list = list.filter(function (x) { return x !== id; });
+      // Add to top, limit length
+      list.unshift(id);
+      localStorage.setItem(RV_KEY, JSON.stringify(list.slice(0, RV_MAX)));
+    } catch (e) { /* private mode */ }
+  }
+
+  function getRecentViews() {
+    try {
+      var list = JSON.parse(localStorage.getItem(RV_KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.slice(0, RV_MAX);
+    } catch (e) { return []; }
+  }
   function initAreaPhotoFallback() {
     document.querySelectorAll('figure.area-photo img').forEach(function (img) {
       function hide() {
@@ -443,6 +505,7 @@
     initMarketFilter();
     initTextSize();
     initSaved();
+    renderRecentViews();
     initAreaPhotoFallback();
     initServiceWorker();
   });

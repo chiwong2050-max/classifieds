@@ -33,6 +33,7 @@
             <div class="row mt-4">
               <a class="btn btn-sm btn-primary grow" href="<%= item.url %>"><%= t('savedList.open') %></a>
               <button class="btn btn-sm btn-brand grow" type="button" data-share data-title="<%= item.title %>" data-url="<%= item.shareUrl %>" data-copied-label="<%= t('js.linkCopied') %>" data-prompt-label="<%= t('js.copyLink') %>"><%= t('savedList.share') %></button>
+              <button class="btn btn-sm btn-outline" type="button" data-remove-saved data-id="<%= item.id %>"><%= t('savedList.remove') %></button>
             </div>
           </div>
         </article>
