@@ -24,6 +24,10 @@ data/areas-src/
 # crawler request from disk). Never committed.
 data/sitemap-cache/
 
+# Saved copy of the cross-app funnel feed (written at runtime so a restart
+# answers the first footer render from disk). Never committed.
+data/network-feed.json
+
 # User-uploaded images (generated at runtime)
 public/uploads/*
 !public/uploads/.gitkeep

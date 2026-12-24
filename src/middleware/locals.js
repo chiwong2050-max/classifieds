@@ -5,9 +5,28 @@ const { t, tp } = require('../config/i18n');
 const { CATEGORIES } = require('../config/categories');
 const { locations, LOCATIONS, slugify } = require('../config/locations');
 const { appsForMarket } = require('../config/apps');
+const networkFeed = require('../services/networkFeed');
 const helpers = require('../utils/helpers');
 const urls = require('../utils/urls');
 const { alternatePathFor } = require('../utils/seo');
+
+/**
+ * Footer "Our other free apps": the cross-app funnel feed's sister apps for
+ * this host (fetched server-side, see services/networkFeed.js), falling back
+ * to the static catalogue - capped at five, like the feed - while no good
+ * feed copy exists, so the strip never empties or breaks a page.
+ */
+function otherAppsFor(site) {
+  const sisters = networkFeed.sisterAppsFor(site);
+  if (sisters) return sisters;
+  return appsForMarket(site.key)
+    .slice(0, 5)
+    .map((app) => ({
+      href: app.href,
+      name: t(`apps.${app.key}.name`),
+      desc: t(`apps.${app.key}.desc`),
+    }));
+}
 
 /**
  * Injects values every template needs (site config, categories, helper
@@ -21,8 +40,8 @@ function localsMiddleware(req, res, next) {
   res.locals.locale = config.site.locale;
   res.locals.categories = CATEGORIES;
   res.locals.locations = LOCATIONS;
-  // Footer "Our other free apps" (current market's directory listed first).
-  res.locals.otherApps = appsForMarket(config.site.key);
+  // Footer "Our other free apps" (feed sisters for this host, static fallback).
+  res.locals.otherApps = otherAppsFor(config.site);
   res.locals.slugify = slugify;
   res.locals.helpers = helpers;
   res.locals.urls = urls;

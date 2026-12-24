@@ -15,6 +15,7 @@ const { marketMiddleware, marketGate } = require('./middleware/market');
 const { countryRedirect } = require('./middleware/countryRedirect');
 const { browseLimiter, crawlerLimiter } = require('./middleware/rateLimit');
 const { ensureUploadDir } = require('./services/images');
+const networkFeed = require('./services/networkFeed');
 const { expireDueAds, pruneExpiredTokens } = require('./db/ads');
 const db = require('./db');
 const SqliteSessionStore = require('./db/sessionStore');
@@ -191,6 +192,9 @@ runMaintenance();
 setInterval(runMaintenance, 1000 * 60 * 60).unref(); // hourly
 
 if (require.main === module) {
+  // Sister-apps feed for the footer: load the saved copy, then refresh it in
+  // the background daily (never on a request; see services/networkFeed.js).
+  networkFeed.start();
   app.listen(config.port, config.host, () => {
     console.log(`\n  ListNear multi-market server listening on http://${config.host}:${config.port}`);
     console.log(`  Default market (non-matching hosts): ${config.defaultSite.name} (${config.defaultSite.key}) - ${config.defaultSite.url}`);
