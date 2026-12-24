@@ -184,6 +184,7 @@ module.exports = function pageRoutes(app) {
     '/safety/': { view: 'pages/safety', title: () => t('legal.safety.title'), desc: () => t('legal.safety.metaDescription', { siteName: config.site.name }) },
     '/about/': { view: 'pages/about', crumb: () => t('footer.about'), title: () => t('legal.about.title', { siteName: config.site.name }), desc: () => t('legal.about.metaDescription', { siteName: config.site.name }) },
     '/contact/': { view: 'pages/contact', title: () => t('legal.contact.title'), desc: () => t('legal.contact.metaDescription', { siteName: config.site.name }) },
+    '/listing-policy/': { view: 'pages/listing_policy', title: () => t('legal.listingPolicy.title'), desc: () => t('legal.listingPolicy.metaDescription', { siteName: config.site.name }) },
   };
 
   for (const [path, meta] of Object.entries(staticPages)) {

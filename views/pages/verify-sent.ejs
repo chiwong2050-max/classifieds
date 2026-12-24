@@ -19,7 +19,7 @@
         <p><%= t('dup.hintBody') %></p>
         <p><a href="<%= duplicate.url %>"><%= duplicate.title %></a></p>
         <p class="small"><%= t('dup.ownerNote') %></p>
-        <form method="post" action="/ad/<%= duplicate.public_id %>/claim">
+        <form method="post" action="/ad/<%= duplicate.public_id %>/claim" data-growth="growth-theme-4">
           <button class="btn btn-outline btn-sm" type="submit"><%= t('dup.claim') %></button>
         </form>
         <p class="small muted mb-0"><%= t('dup.newNote') %></p>

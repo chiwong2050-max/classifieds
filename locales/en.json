@@ -447,6 +447,7 @@
     "honeypotLabel": "Leave this empty",
     "agree": "I agree to the <a href=\"{termsHref}\">terms</a> and confirm my ad follows the <a href=\"{safetyHref}\">safety policy</a> (no personals, adult, gambling, weapons or drug content).",
     "submit": "Submit ad for review",
+    "checkListingPolicy": "Please check what we can't list before submitting",
     "metaDescription": "Post a free classified ad on {siteName}. No account needed - verify by email and our team reviews every ad.",
     "errorTitle": "Please enter a title of at least 6 characters.",
     "errorTitleMax": "Title must be 120 characters or fewer.",
@@ -606,6 +607,17 @@
     "notFoundBody": "That ad does not exist."
   },
   "legal": {
+    "listingPolicy": {
+      "title": "What we can't list",
+      "metaDescription": "Items that cannot be posted on ListNear.",
+      "updated": "Last updated: {date}",
+      "intro": "{siteName} is a family-safe marketplace. The following types of listings are not accepted:",
+      "cantListH": "Items we can't list",
+      "cantListBody": "<ul><li>Personals, dating, escort or any adult content.</li><li>Gambling and casino promotions.</li><li>Weapons, ammunition and replica firearms.</li><li>Illegal drugs, pharmaceuticals and controlled substances.</li><li>Live animal sales (restricted species), wildlife trafficking or breeder listings.</li><li>Stolen goods, counterfeit items, or anything unlawful in your jurisdiction.</li><li>Spam, scams, phishing and misleading offers.</li></ul><p>Ads containing these types of content will be rejected during moderation.</p>",
+      "whyH": "Why we have these rules",
+      "whyBody": "{siteName} is designed as a family-safe platform for local communities. These restrictions help keep the marketplace appropriate for all ages and ensure compliance with local laws.</p>",
+      "note": "This is a template provided for the demo build. Review it with a qualified professional before relying on it in production."
+    },
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "How {siteName} collects, uses and protects your personal information, including cookies, advertising and the choices you have.",

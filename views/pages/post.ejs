@@ -8,7 +8,43 @@
     <div class="alert alert-err"><%= t('post.fixErrors') %></div>
   <% } %>
 
-  <form method="post" action="/post/" enctype="multipart/form-data" data-post-form>
+  <style>
+    form[data-post-form] .field input,
+    form[data-post-form] .field select,
+    form[data-post-form] .field textarea {
+      min-height: 44px;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 4px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    form[data-post-form] .field input:focus,
+    form[data-post-form] .field select:focus,
+    form[data-post-form] .field textarea:focus {
+      border-color: var(--primary-color, #0066cc);
+      box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
+    }
+    .field-error {
+      color: #dc3545;
+      font-size: 12px;
+      margin-top: 4px;
+      display: block;
+    }
+    .policy-link {
+      font-size: 13px;
+      color: #666;
+      margin-top: 8px;
+      display: inline-block;
+    }
+    .policy-link a {
+      color: #0066cc;
+      text-decoration: underline;
+    }
+  </style>
+
+  <form method="post" action="/post/" enctype="multipart/form-data" data-post-form data-growth="growth-theme-4">
     <fieldset>
       <legend><%= t('post.whatPosting') %></legend>
       <div class="field">
@@ -174,6 +210,8 @@
       <label for="agree" style="font-weight:400;"><%- t('post.agree', { termsHref: '/terms/', safetyHref: '/safety/' }) %></label>
     </div>
     <% if (errors.agree) { %><p class="field-error"><%= errors.agree %></p><% } %>
+
+    <p class="policy-link"><%= t('post.agree', { termsHref: '/terms/', safetyHref: '/safety/' }) %> <%= t('post.checkListingPolicy', { policyHref: '/listing-policy/' }) %></p>
 
     <%- include('../partials/turnstile') %>
 

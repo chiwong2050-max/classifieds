@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<div class="container mt-4">
+  <%- include('../partials/breadcrumbs', { items: [{ name: t('legal.listingPolicy.title') }] }) %>
+  <article class="card card-pad prose">
+    <h1><%= t('legal.listingPolicy.title') %></h1>
+    <p class="muted small"><%= t('legal.listingPolicy.updated', { date: helpers.formatDate(new Date()) }) %></p>
+
+    <p><%= t('legal.listingPolicy.intro', { siteName: site.name }) %></p>
+
+    <h2><%= t('legal.listingPolicy.cantListH') %></h2>
+    <p><%= t('legal.listingPolicy.cantListBody', { siteName: site.name }) %></p>
+
+    <h2><%= t('legal.listingPolicy.whyH') %></h2>
+    <p><%= t('legal.listingPolicy.whyBody', { siteName: site.name }) %></p>
+
+    <p class="muted small"><%= t('legal.listingPolicy.note') %></p>
+  </article>
+</div>
+<%- include('../partials/foot') %>
