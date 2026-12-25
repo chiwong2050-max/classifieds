@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const config = require('../config');
 const ads = require('../db/ads');
 const { categoryName } = require('../config/categories');
@@ -128,6 +129,10 @@ module.exports = function adRoutes(app) {
     try {
       const publicId = String(req.params.publicId || '');
       const ad = ads.getByPublicId(publicId);
+      const body = req.body || {};
+      const email = String(body.contact_email || '').trim().toLowerCase();
+      const optinChecked = body.zz_marketing_optin === 'on' || body.zz_marketing_optin === '1';
+
       if (ad) {
         await mailer.sendManageLink({
           to: ad.contact_email,
@@ -135,6 +140,47 @@ module.exports = function adRoutes(app) {
           manageUrl: `${config.site.url}/manage/${ad.manage_token}`,
         });
       }
+
+      // Record marketing opt-in if the box is checked
+      if (optinChecked) {
+        // If the form provided an email, use it; otherwise fall back to the ad's contact email
+        const optinEmail = email || ad.contact_email;
+        if (optinEmail && EMAIL_RE.test(optinEmail)) {
+          const ipHash = crypto
+            .createHash('sha256')
+            .update(String(req.ip || 'unknown'))
+            .digest('hex')
+            .slice(0, 16);
+          const now = new Date();
+          const utcStr = now.toISOString().replace(/[-:.]|\.\d+/, '');
+          const datePart = utcStr.slice(0, 14); // yyyymmddHHMMSS
+          const randomPart = crypto.randomBytes(4).toString('hex');
+          const tmpName = `.${datePart}-${randomPart}.tmp`;
+          const finalName = `${datePart}-${randomPart}.json`;
+          const optinData = {
+            email: optinEmail,
+            app: config.site.url,
+            role: 'business_owner',
+            location: '',
+            source_form: 'claim',
+            consent_text: 'Send me listing tips, local updates, and occasional offers (unsubscribe anytime).',
+            consented_at: new Date().toISOString(),
+            ip_hash: ipHash,
+          };
+          try {
+            const fs = require('fs');
+            const targetDir = '/var/lib/tezza-audience-inbox/';
+            const tmpPath = targetDir + tmpName;
+            const finalPath = targetDir + finalName;
+            fs.writeFileSync(tmpPath, JSON.stringify(optinData, null, 2));
+            fs.renameSync(tmpPath, finalPath);
+          } catch (e) {
+            // Log and continue — never fail the form submission because of the opt-in
+            console.error('[opt-in] failed to write opt-in file:', e.message);
+          }
+        }
+      }
+
       const target = ad ? adUrl(ad) : `/ad/${encodeURIComponent(publicId)}`;
       return res.redirect(`${target}?claim=ok#contact`);
     } catch (err) {

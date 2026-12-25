@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const config = require('../config');
 const ads = require('../db/ads');
 const { getCategory } = require('../config/categories');
@@ -175,6 +176,51 @@ module.exports = function postRoutes(app) {
             values: { ...values, ...body, images: req.files },
             preselect: { country: values.country, state: values.state, city: values.city, category: values.category },
           });
+        }
+
+        // --- Record marketing opt-in (optional, unchecked by default) ---
+        const optinChecked = body.zz_marketing_optin === 'on' || body.zz_marketing_optin === '1';
+        if (optinChecked) {
+          const emailLower = String(values.contactEmail || '').trim().toLowerCase();
+          if (emailLower && EMAIL_RE.test(emailLower)) {
+            const ipHash = crypto
+              .createHash('sha256')
+              .update(String(req.ip || 'unknown'))
+              .digest('hex')
+              .slice(0, 16);
+            const now = new Date();
+            const year = now.getUTCFullYear();
+            const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(now.getUTCDate()).padStart(2, '0');
+            const hour = String(now.getUTCHours()).padStart(2, '0');
+            const minute = String(now.getUTCMinutes()).padStart(2, '0');
+            const second = String(now.getUTCSeconds()).padStart(2, '0');
+            const datePart = `${year}${month}${day}${hour}${minute}${second}`; // yyyymmddHHMMSS
+            const randomPart = crypto.randomBytes(4).toString('hex');
+            const tmpName = `.${datePart}-${randomPart}.tmp`;
+            const finalName = `${datePart}-${randomPart}.json`;
+            const optinData = {
+              email: emailLower,
+              app: config.site.url,
+              role: 'business_owner',
+              location: `${String(values.city || '').trim()}, ${String(values.country || '').trim()}`.replace(/, $/, '').replace(/^, /, ''),
+              source_form: 'add_listing',
+              consent_text: 'Send me listing tips, local updates, and occasional offers (unsubscribe anytime).',
+              consented_at: now.toISOString(),
+              ip_hash: ipHash,
+            };
+            try {
+              const fs = require('fs');
+              const targetDir = '/var/lib/tezza-audience-inbox/';
+              const tmpPath = targetDir + tmpName;
+              const finalPath = targetDir + finalName;
+              fs.writeFileSync(tmpPath, JSON.stringify(optinData, null, 2));
+              fs.renameSync(tmpPath, finalPath);
+            } catch (e) {
+              // Log and continue — never fail the form submission because of the opt-in
+              console.error('[opt-in] failed to write opt-in file:', e.message);
+            }
+          }
         }
 
         const price = parsePrice(body);

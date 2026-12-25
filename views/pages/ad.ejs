@@ -54,6 +54,22 @@
         </form>
       </section>
 
+      <section class="card card-pad mt-4" id="claim">
+        <h2><%= t('ad.claimOk') %></h2>
+        <p class="muted small">If this ad is yours, we can email the private manage link to the address already on file.</p>
+        <form method="post" action="/ad/<%= ad.public_id %>/claim">
+          <div class="field checkbox">
+            <input id="zz_marketing_optin" type="checkbox" name="zz_marketing_optin" value="1">
+            <label for="zz_marketing_optin" style="font-weight:400;">Send me listing tips, local updates, and occasional offers (unsubscribe anytime).</label>
+          </div>
+          <div class="field">
+            <label for="claim_email"><%= t('ad.yourEmail') %></label>
+            <input id="claim_email" type="email" name="contact_email" maxlength="120" placeholder="you@example.com">
+          </div>
+          <button class="btn btn-primary" type="submit"><%= t('ad.claim') %></button>
+        </form>
+      </section>
+
       <section class="card card-pad mt-4" id="report">
         <h2><%= t('ad.reportTitle') %></h2>
         <% if (reportOk) { %><div class="alert alert-ok"><%= t('ad.reportOk') %></div><% } %>

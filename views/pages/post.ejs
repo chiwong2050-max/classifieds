@@ -211,6 +211,12 @@
     </div>
     <% if (errors.agree) { %><p class="field-error"><%= errors.agree %></p><% } %>
 
+    <div class="field checkbox">
+      <input id="zz_marketing_optin" type="checkbox" name="zz_marketing_optin" value="1">
+      <label for="zz_marketing_optin" style="font-weight:400;">Send me listing tips, local updates, and occasional offers (unsubscribe anytime).</label>
+    </div>
+    <% if (errors.zz_marketing_optin) { %><p class="field-error"><%= errors.zz_marketing_optin %></p><% } %>
+
     <p class="policy-link"><%= t('post.agree', { termsHref: '/terms/', safetyHref: '/safety/' }) %> <%= t('post.checkListingPolicy', { policyHref: '/listing-policy/' }) %></p>
 
     <%- include('../partials/turnstile') %>
